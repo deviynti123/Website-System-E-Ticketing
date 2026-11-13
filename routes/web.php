@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\RemediationController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\VulnerabilityAnalysisController;
+use Illuminate\Support\Facades\Route;
+
+// Authentication routes
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Dashboard routes
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index']);
+Route::get('/dashboard/download-report', [DashboardController::class, 'downloadReport'])->name('dashboard.report');
+
+// Ticket & NDA Submission routes (Multi-step form & Review)
+Route::get('/pengajuan-tiket', [TicketController::class, 'create'])->name('tickets.create');
+Route::post('/tickets/review', [TicketController::class, 'review'])->name('tickets.review');
+Route::get('/tickets/review', [TicketController::class, 'confirmView'])->name('tickets.confirm-view');
+Route::post('/tickets/finalize', [TicketController::class, 'finalize'])->name('tickets.finalize');
+Route::get('/tickets/template-nda', [TicketController::class, 'downloadTemplate'])->name('tickets.template-nda');
+
+// Vulnerability Analysis (OWASP Top 10 Determination & Matrix)
+Route::get('/analisis-kerentanan/{ticket?}', [VulnerabilityAnalysisController::class, 'show'])->name('analysis.show');
+Route::put('/analisis-kerentanan/{ticket}', [VulnerabilityAnalysisController::class, 'update'])->name('analysis.update');
+
+// Remediation (Perbaikan Kerentanan + Hasil Verifikasi)
+Route::get('/perbaikan-kerentanan/{ticket?}', [RemediationController::class, 'show'])->name('remediation.show');
+Route::post('/perbaikan-kerentanan/{ticket}', [RemediationController::class, 'store'])->name('remediation.store');
+Route::get('/hasil-verifikasi/{ticket?}', [RemediationController::class, 'result'])->name('remediation.result');
+Route::put('/hasil-verifikasi/{ticket}', [RemediationController::class, 'verify'])->name('remediation.verify');

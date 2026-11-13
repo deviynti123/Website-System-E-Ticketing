@@ -1,0 +1,27 @@
+@php
+    $id     = $ticketId ?? data_get($ticket, 'id');
+    $agency = data_get($ticket, 'institution', '-');
+    $target = data_get($ticket, 'target', '');
+    $team   = data_get($ticket, 'team', data_get($ticket, 'analyst', '-'));
+@endphp
+
+<div class="mt-5 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
+    <div class="grid flex-1 grid-cols-3 gap-4">
+        <div>
+            <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>
+            <div class="font-semibold text-blue-600">{{ $id }}</div>
+        </div>
+        <div>
+            <div class="text-[11px] uppercase text-slate-400">Instansi & Target</div>
+            <div class="font-semibold text-slate-800">{{ $agency }}</div>
+            @if ($target)
+                <div class="text-xs text-slate-500">{{ $target }}</div>
+            @endif
+        </div>
+        <div>
+            <div class="text-[11px] uppercase text-slate-400">Tim Bertugas</div>
+            <div class="font-semibold text-slate-800">{{ $team }}</div>
+        </div>
+    </div>
+    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">On Going</span>
+</div>

@@ -1,0 +1,183 @@
+<x-layouts.app title="Form Perbaikan">
+    @php
+        $rows        = $progress['rows'];
+        $withFinding = $rows->where('has_finding', true);
+        $selected    = $withFinding->count();
+        $findings    = $withFinding->sum('count');
+    @endphp
+
+    <div class="mx-auto max-w-4xl px-4 py-8">
+        <nav class="text-sm text-slate-400">
+            Uji Penetrasi <span class="mx-1">›</span>
+            <span class="text-slate-700">Perbaikan Kerentanan</span>
+        </nav>
+
+        <div class="mt-2 flex items-start justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Perbaikan Kerentanan</h1>
+                <p class="text-sm text-slate-500">Unggah dokumen perbaikan atas temuan kerentanan yang teridentifikasi.</p>
+            </div>
+            <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
+        </div>
+
+        @include('remediation._summary')
+
+        {{-- Requirement notice --}}
+        @if ($progress['passed'])
+            <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori terpenuhi sudah tercapai
+                ({{ $progress['fulfilled'] }} dari {{ $rows->count() }}).
+            </div>
+        @else
+            <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori OWASP terpenuhi belum tercapai
+                (saat ini <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }}).
+                Unggah dokumen perbaikan untuk diverifikasi.
+            </div>
+        @endif
+
+        {{-- Stats --}}
+        <div class="mt-4 grid grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <div class="text-sm text-slate-500">Kategori OWASP terpilih</div>
+                <div class="mt-1">
+                    <span class="text-3xl font-bold">{{ $selected }}</span>
+                    <span class="text-sm text-slate-400">dari {{ $rows->count() }}</span>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <div class="text-sm text-slate-500">Total temuan</div>
+                <div class="mt-1">
+                    <span class="text-3xl font-bold text-red-600">{{ $findings }}</span>
+                    <span class="text-sm text-slate-400">kerentanan aktif</span>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('remediation.store', $ticketId) }}" enctype="multipart/form-data"
+              class="mt-4 rounded-2xl border border-slate-200 bg-white">
+            @csrf
+
+            <div class="border-b border-slate-100 p-5">
+                <h2 class="font-semibold text-slate-900">Dokumen perbaikan</h2>
+                <p class="text-sm text-slate-500">Lampirkan laporan perbaikan untuk kategori yang memiliki temuan.</p>
+
+                @if ($withFinding->isNotEmpty())
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach ($withFinding as $r)
+                            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                                {{ $r['code'] }} · {{ $r['count'] }} temuan
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            @if ($errors->any())
+                <div class="mx-5 mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    @foreach ($errors->all() as $e) <div>{{ $e }}</div> @endforeach
+                </div>
+            @endif
+
+            <div class="p-5">
+                <label for="report" id="dropzone"
+                       class="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition">
+                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-white shadow-sm">
+                        <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 0 1-.9-7.9A5 5 0 0 1 16 7a4.5 4.5 0 0 1 1 8.9M12 12v8m0-8-3 3m3-3 3 3"/>
+                        </svg>
+                    </span>
+                    <span class="mt-4 text-sm font-semibold text-slate-800">
+                        Tarik &amp; lepas berkas di sini, atau <span class="text-blue-600">pilih file</span>
+                    </span>
+                    <span class="mt-1 text-xs text-slate-400">Format PDF, DOCX resmi bertandatangan digital BSrE (Maks. 10 MB)</span>
+                    <input id="report" type="file" name="report" accept=".pdf,.docx" class="sr-only">
+                </label>
+
+                <p id="file-error" class="mt-3 hidden rounded-lg bg-red-50 p-3 text-sm text-red-700"></p>
+
+                <div id="file-info" class="mt-3 hidden items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div>
+                        <p data-name class="text-sm font-medium text-slate-800"></p>
+                        <p data-size class="font-mono text-[11px] text-slate-400"></p>
+                    </div>
+                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">Siap diunggah</span>
+                </div>
+
+                @if ($report)
+                    <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                        <p class="text-[11px] uppercase text-slate-400">Dokumen terakhir terkirim</p>
+                        <p class="text-sm font-medium text-slate-800">{{ $report['name'] }}</p>
+                        <p class="font-mono text-[11px] text-slate-400">
+                            {{ number_format($report['size'] / 1048576, 1) }} MB · SHA-256 {{ substr($report['sha256'], 0, 16) }}…
+                        </p>
+                    </div>
+                @endif
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 p-5">
+                <a href="{{ route('analysis.show', $ticketId) }}"
+                   class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Batal</a>
+                <button id="submit-btn" type="submit" disabled
+                        class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Kirim Dokumen Perbaikan
+                </button>
+            </div>
+        </form>
+    </div>
+
+    @push('scripts')
+    <script>
+        (() => {
+            const input  = document.getElementById('report');
+            const zone   = document.getElementById('dropzone');
+            const info   = document.getElementById('file-info');
+            const err    = document.getElementById('file-error');
+            const submit = document.getElementById('submit-btn');
+            if (!input) return;
+
+            const MAX = 10 * 1024 * 1024;
+            const fmt = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
+
+            function showError(msg) {
+                err.textContent = msg;
+                err.classList.remove('hidden');
+                input.value = '';
+            }
+
+            function check() {
+                const f = input.files[0];
+                err.classList.add('hidden');
+                info.classList.add('hidden');
+                info.classList.remove('flex');
+                submit.disabled = true;
+                if (!f) return;
+                if (!/\.(pdf|docx)$/i.test(f.name)) return showError('Format file harus PDF atau DOCX.');
+                if (f.size > MAX) return showError('Ukuran file maksimal 10 MB.');
+                info.querySelector('[data-name]').textContent = f.name;
+                info.querySelector('[data-size]').textContent = fmt(f.size);
+                info.classList.remove('hidden');
+                info.classList.add('flex');
+                submit.disabled = false;
+            }
+
+            input.addEventListener('change', check);
+
+            ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.add('border-blue-400', 'bg-blue-50');
+            }));
+            ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.remove('border-blue-400', 'bg-blue-50');
+            }));
+            zone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    check();
+                }
+            });
+        })();
+    </script>
+    @endpush
+</x-layouts.app>

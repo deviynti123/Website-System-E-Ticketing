@@ -1,0 +1,31 @@
+/* Collapsible sidebar: the <html> element gets the "sidebar-collapsed" class. */
+.sidebar {
+    width: 16rem;
+    transition: width 0.2s ease;
+}
+
+html.sidebar-collapsed .sidebar {
+    width: 4.75rem;
+}
+
+html.sidebar-collapsed .sidebar .sb-label,
+html.sidebar-collapsed .sidebar .sb-chev,
+html.sidebar-collapsed .sidebar .sb-sub,
+html.sidebar-collapsed .sidebar .sb-soc,
+html.sidebar-collapsed .sidebar .sb-brand-text {
+    display: none;
+}
+
+html.sidebar-collapsed .sidebar .sb-item,
+html.sidebar-collapsed .sidebar .sb-brand {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+    gap: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar {
+        transition: none;
+    }
+}
