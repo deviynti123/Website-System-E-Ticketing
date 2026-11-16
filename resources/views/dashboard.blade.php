@@ -182,10 +182,7 @@
                             // Uji Penetrasi tickets open the vulnerability analysis page.
                             // The leading "#" is removed because it would cut the URL.
                             $cleanId = ltrim((string) ($ticket['id'] ?? ''), '#');
-                            $actionUrl = $isPentest && $cleanId !== ''
-                                ? route('analysis.show', $cleanId)
-                                : (Route::has($svcKey.'.analysis') ? route($svcKey.'.analysis') : '#');
-
+                            $actionUrl = $ticket['url'] ?? '#';
                             $analyst = $ticket['analyst'] ?? '-';
                             $initials = collect(explode(' ', $analyst))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->implode('');
                         @endphp

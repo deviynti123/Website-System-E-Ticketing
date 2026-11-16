@@ -16,6 +16,15 @@ html.sidebar-collapsed .sidebar .sb-brand-text {
     display: none;
 }
 
+/* narrow sidebar */
+html.sidebar-collapsed .sidebar .sb-logo {
+    display: none;
+}
+
+html.sidebar-collapsed .sidebar .sb-toggle {
+    margin-left: 0;
+}
+
 html.sidebar-collapsed .sidebar .sb-item,
 html.sidebar-collapsed .sidebar .sb-brand {
     justify-content: center;

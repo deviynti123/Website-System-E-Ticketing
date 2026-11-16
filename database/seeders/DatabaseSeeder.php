@@ -2,24 +2,110 @@
 
 namespace Database\Seeders;
 
+use App\Models\RemediationReport;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Semua akun berpassword "password" (hanya untuk development!).
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        User::create(['name' => 'Admin CSIRT', 'email' => 'admin@csirt.test', 'password' => 'password', 'role' => User::ROLE_ADMIN]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $analyst = [];
+        foreach (['Jane Doe', 'James Smith', 'John Wayne', 'Olivia Smith', 'Richard Roe'] as $name) {
+            $analyst[$name] = User::create([
+                'name'     => $name,
+                'email'    => strtolower(str_replace(' ', '.', $name)) . '@csirt.test',
+                'password' => 'password',
+                'role'     => User::ROLE_ANALIS,
+            ]);
+        }
+
+        $instansi = User::create([
+            'name' => 'Rizky Pratama', 'email' => 'rizky.pratama@jabarprov.go.id',
+            'password' => 'password', 'role' => User::ROLE_INSTANSI,
         ]);
+
+        // Satu tiket di tiap tahap, meniru data contoh di desain dashboard.
+        $this->ticket($instansi, null, [
+            'service_type' => 'pentest', 'institution_name' => 'Diskominfo Prov. Jabar',
+            'target' => 'Portal Layanan Publik (jabarprov.go.id)', 'team' => 'Tim A',
+            'stage' => Ticket::STAGE_SUBMITTED,
+        ], [], '-10 minutes');
+
+        $this->ticket($instansi, $analyst['James Smith'], [
+            'service_type' => 'incident', 'incident_type' => 'ransomware',
+            'institution_name' => 'Bappeda Kota Bandung', 'target' => 'Sistem Informasi Perencanaan Daerah',
+            'team' => 'Tim A', 'stage' => Ticket::STAGE_ANALYSIS,
+        ], ['A01' => [2, 'open'], 'A03' => [1, 'open']], '-25 minutes');
+
+        $this->ticket($instansi, $analyst['Jane Doe'], [
+            'service_type' => 'pentest', 'institution_name' => 'Dinas Kesehatan Prov. Jabar',
+            'target' => 'Database Rekam Medis Terintegrasi', 'team' => 'Tim B',
+            'stage' => Ticket::STAGE_ASSIGNED,
+        ], [], '-1 hour');
+
+        $this->ticket($instansi, $analyst['John Wayne'], [
+            'service_type' => 'incident', 'incident_type' => 'defacement',
+            'institution_name' => 'RSUD Al-Ihsan Daerah', 'target' => 'Server Antrean & Layanan Pasien Online',
+            'team' => 'Tim A', 'stage' => Ticket::STAGE_REMEDIATION,
+        ], ['A02' => [1, 'open'], 'A05' => [2, 'partially_open'], 'A07' => [1, 'open']], '-2 hours');
+
+        $this->ticket($instansi, $analyst['Olivia Smith'], [
+            'service_type' => 'pentest', 'institution_name' => 'Bapenda (Pendapatan Daerah)',
+            'target' => 'E-Samsat & Gateway Retribusi Pajak', 'team' => 'Tim B',
+            'stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()->subHours(3),
+        ], ['A01' => [1, 'close'], 'A03' => [2, 'close'], 'A05' => [1, 'close']], '-3 hours', remediation: true);
+
+        $this->ticket($instansi, $analyst['Richard Roe'], [
+            'service_type' => 'incident', 'incident_type' => 'ransomware',
+            'institution_name' => 'Dinas Pendidikan Kab. Bogor', 'target' => 'Aplikasi PPDB Online Sekolah Negeri',
+            'team' => 'Tim A', 'stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()->subHours(4),
+        ], ['A07' => [1, 'close'], 'A09' => [1, 'close']], '-4 hours', remediation: true);
+    }
+
+    /**
+     * @param  array<string,array{0:int,1:string}>  $findings  ['A01' => [jumlah, status]]
+     */
+    private function ticket(User $requester, ?User $analyst, array $attrs, array $findings, string $updated, bool $remediation = false): void
+    {
+        $ticket = Ticket::create($attrs + [
+            'institution_number' => 'ST/941/KOMINFO/X/2026',
+            'pic_name'           => $requester->name,
+            'pic_email'          => $requester->email,
+            'pic_phone'          => '+62 812-9876-5432',
+            'team_email'         => 'tim@csirt.test',
+            'start_date'         => now()->addDays(3)->toDateString(),
+            'end_date'           => now()->addDays(10)->toDateString(),
+            'requested_by'       => $requester->id,
+            'assigned_to'        => $analyst?->id,
+            'assigned_at'        => $analyst ? now()->subDay() : null,
+        ]);
+
+        $ticket->update(['code' => sprintf('TCK-%03d', $ticket->id)]);
+
+        foreach ($findings as $code => [$count, $status]) {
+            $ticket->findings()->create(['owasp_code' => $code, 'count' => $count, 'status' => $status]);
+        }
+
+        if ($remediation) {
+            RemediationReport::create([
+                'ticket_id' => $ticket->id, 'round' => 1, 'name' => 'laporan-perbaikan.pdf',
+                'path' => 'seed/laporan-perbaikan.pdf', 'size' => 2_400_000,
+                'sha256' => hash('sha256', 'seed-' . $ticket->id), 'submitted_by' => $requester->id,
+            ]);
+        }
+
+        // Atur "waktu update" supaya kolom Waktu Update di dashboard bervariasi.
+        DB::table('tickets')->where('id', $ticket->id)->update(['updated_at' => now()->modify($updated)]);
     }
 }
