@@ -14,12 +14,16 @@
 @endphp
 
 <x-layouts.app title="Pengajuan Tiket Uji Penetrasi">
-    <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
-    <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-    <p class="text-sm text-slate-500">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+    <div data-aos="fade-down" data-aos-once="true">
+        <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
+        <p class="text-sm text-slate-500">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+    </div>
 
     {{-- The stepper and every section badge are updated live by the script at the bottom --}}
-    <x-stepper :current="1" class="mt-6" />
+    <div data-aos="fade-up" data-aos-delay="200" data-aos-once="true">
+        <x-stepper :current="1" class="mt-6" />
+    </div>
 
     <form id="ticketForm" method="POST" action="{{ route('tickets.review') }}" enctype="multipart/form-data" novalidate class="mt-6 space-y-6">
         @csrf
@@ -27,50 +31,58 @@
         <button type="submit" name="action" value="review" class="hidden" tabindex="-1" aria-hidden="true"></button>
 
         {{-- 1. Data instansi --}}
-        <x-form-section slug="info" number="1" title="Data Instansi" desc="Informasi identitas instansi pemohon dan penanggung jawab." :icon="$ic['building']"
-                        :chip="$ticketCode" badge="Wajib diisi" done-label="Terisi Lengkap">
-            <div class="grid gap-5 md:grid-cols-2">
-                <x-form-field label="Nama Instansi" name="institution_name" :icon="$ic['building']" required :value="$d['institution_name'] ?? null" placeholder="Dinas Komunikasi dan Informatika" />
-                <x-form-field label="Nomor Surat Permohonan" name="institution_number" :icon="$ic['id']" :value="$d['institution_number'] ?? null" placeholder="X/XX/XXXX/XXX" />
-                <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Jane Doe" />
-                <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="nama@instansi.go.id" />
-                <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="+62 8xx-xxxx-xxxx" class="md:col-span-2" />
-            </div>
-        </x-form-section>
+        <div data-aos="fade-up" data-aos-once="true">
+            <x-form-section slug="info" number="1" title="Data Instansi" desc="Informasi identitas instansi pemohon dan penanggung jawab." :icon="$ic['building']"
+                            :chip="$ticketCode" badge="Wajib diisi" done-label="Terisi Lengkap">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <x-form-field label="Nama Instansi" name="institution_name" :icon="$ic['building']" required :value="$d['institution_name'] ?? null" placeholder="Dinas Komunikasi dan Informatika" />
+                    <x-form-field label="Nomor Surat Permohonan" name="institution_number" :icon="$ic['id']" :value="$d['institution_number'] ?? null" placeholder="X/XX/XXXX/XXX" />
+                    <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Jane Doe" />
+                    <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="nama@instansi.go.id" />
+                    <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="+62 8xx-xxxx-xxxx" class="md:col-span-2" />
+                </div>
+            </x-form-section>
+        </div>
 
         {{-- 2. NDA --}}
-        <x-form-section slug="nda" number="2" title="Dokumen NDA" desc="Unggah Non-Disclosure Agreement yang sudah ditandatangani." :icon="$ic['doc']"
-                        badge="Wajib diunggah" done-label="Terunggah">
-            <x-upload-box name="nda_file" label="Dokumen NDA bertandatangan" :doc="$docs['nda'] ?? null" :template="route('tickets.template-nda')" />
-        </x-form-section>
+        <div data-aos="fade-up" data-aos-once="true">
+            <x-form-section slug="nda" number="2" title="Dokumen NDA" desc="Unggah Non-Disclosure Agreement yang sudah ditandatangani." :icon="$ic['doc']"
+                            badge="Wajib diunggah" done-label="Terunggah">
+                <x-upload-box name="nda_file" label="Dokumen NDA bertandatangan" :doc="$docs['nda'] ?? null" :template="route('tickets.template-nda')" />
+            </x-form-section>
+        </div>
 
         {{-- 3. Surat permohonan --}}
-        <x-form-section slug="letter" number="3" title="Surat Permohonan Pengujian" desc="Unggah surat permohonan resmi dari instansi pemohon." :icon="$ic['doc']"
-                        badge="Wajib diunggah" done-label="Terunggah">
-            <x-upload-box name="letter_file" label="Surat permohonan bertandatangan" :doc="$docs['letter'] ?? null" />
-        </x-form-section>
+        <div data-aos="fade-up" data-aos-once="true">
+            <x-form-section slug="letter" number="3" title="Surat Permohonan Pengujian" desc="Unggah surat permohonan resmi dari instansi pemohon." :icon="$ic['doc']"
+                            badge="Wajib diunggah" done-label="Terunggah">
+                <x-upload-box name="letter_file" label="Surat permohonan bertandatangan" :doc="$docs['letter'] ?? null" />
+            </x-form-section>
+        </div>
 
         {{-- 4. Penugasan tim --}}
-        <x-form-section slug="team" number="4" title="Penugasan Tim" desc="Tentukan tim penguji dan jadwal pengujian." :icon="$ic['team']"
-                        badge="Wajib diisi" done-label="Terisi Lengkap">
-            <div class="grid gap-5 rounded-xl border-2 border-dashed border-slate-200 p-5 md:grid-cols-2">
-                <div>
-                    <label for="team" class="mb-1.5 block text-xs font-medium text-slate-600">Tim Bertugas <span class="text-red-500">*</span></label>
-                    <select id="team" name="team" class="w-full rounded-lg border bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 {{ $errors->has('team') ? 'border-red-400' : 'border-slate-200' }}">
-                        <option value="">Pilih tim penguji</option>
-                        @foreach ($teams as $team)
-                            <option value="{{ $team }}" @selected(old('team', $d['team'] ?? '') === $team)>{{ $team }}</option>
-                        @endforeach
-                    </select>
-                    @error('team') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        <div data-aos="fade-up" data-aos-once="true">
+            <x-form-section slug="team" number="4" title="Penugasan Tim" desc="Tentukan tim penguji dan jadwal pengujian." :icon="$ic['team']"
+                            badge="Wajib diisi" done-label="Terisi Lengkap">
+                <div class="grid gap-5 rounded-xl border-2 border-dashed border-slate-200 p-5 md:grid-cols-2">
+                    <div>
+                        <label for="team" class="mb-1.5 block text-xs font-medium text-slate-600">Tim Bertugas <span class="text-red-500">*</span></label>
+                        <select id="team" name="team" class="w-full rounded-lg border bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 {{ $errors->has('team') ? 'border-red-400' : 'border-slate-200' }}">
+                            <option value="">Pilih tim penguji</option>
+                            @foreach ($teams as $team)
+                                <option value="{{ $team }}" @selected(old('team', $d['team'] ?? '') === $team)>{{ $team }}</option>
+                            @endforeach
+                        </select>
+                        @error('team') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="pic@csirt.go.id" />
+                    <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$d['start_date'] ?? null" />
+                    <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$d['end_date'] ?? null" />
                 </div>
-                <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="pic@csirt.go.id" />
-                <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$d['start_date'] ?? null" />
-                <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$d['end_date'] ?? null" />
-            </div>
-        </x-form-section>
+            </x-form-section>
+        </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div data-aos="fade-up" data-aos-once="true" class="flex flex-wrap items-center gap-3">
             <a href="{{ route('dashboard') }}" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Kembali</a>
             <button type="submit" name="action" value="draft" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Simpan Draf</button>
             <button type="submit" name="action" value="review" class="ml-auto flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700">

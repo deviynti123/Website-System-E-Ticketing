@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} | CSIRT</title>
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet">
+    <script>  document.documentElement.classList.add('js-reveal');  setTimeout(function () { if (!window.__scrollReady) document.documentElement.classList.remove('js-reveal'); }, 3000); </script>
+    <script>
+         (function () {
+        try {
+            var t = localStorage.getItem('theme') || 'light';
+            var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', dark);
+        } catch (e) {}
+    })();
+</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}
@@ -13,12 +23,12 @@
         .toast-in{animation:toast-in .2s ease-out}
         @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
     </style>
+    <script>  if ('IntersectionObserver' in window) document.documentElement.classList.add('js-reveal'); </script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
 
 <div class="flex min-h-screen">
     <x-sidebar />
-
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-20">
             <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -32,10 +42,6 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <button type="button" id="themeBtn" class="w-9 h-9 grid place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors" aria-label="Tema">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-                </button>
-
                 {{-- Notifications --}}
                 <div class="relative" data-dropdown>
                     <button type="button" data-dropdown-toggle class="relative w-9 h-9 grid place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors" aria-label="Notifikasi">
@@ -117,8 +123,6 @@
         if (e.key === '/' && !typing) { e.preventDefault(); search.focus(); }
         if (e.key === 'Escape') { closeDropdowns(); search.blur(); }
     });
-
-    document.getElementById('themeBtn').addEventListener('click', () => toast('Mode gelap belum tersedia.'));
 </script>
 @stack('scripts')
 </body>

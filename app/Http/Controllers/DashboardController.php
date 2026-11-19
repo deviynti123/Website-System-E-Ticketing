@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Repositories\TicketRepository;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -21,8 +22,17 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function downloadReport()
+    public function downloadReport(TicketRepository $tickets)
     {
-        return back()->with('status', 'Report download is not available yet.');
+        $pdf = Pdf::loadView('pdf.dashboard-report', [
+            'stats'       => $tickets->stats(),
+            'tickets'     => $tickets->all(),          // semua tiket, tanpa filter status
+            'owasp'       => $tickets->owaspDistribution(),
+            'sla'         => $tickets->sla(),
+            'incident'    => $tickets->incidentCounts(),
+            'generatedAt' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('laporan-csirt-' . now()->format('Ymd-His') . '.pdf');
     }
 }
