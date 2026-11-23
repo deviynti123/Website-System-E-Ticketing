@@ -2,6 +2,7 @@ import './sidebar.js';
 import './theme.js';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
+import './sidebar-dropdown';
 
 AOS.init({
   duration: 1600,

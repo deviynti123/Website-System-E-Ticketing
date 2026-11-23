@@ -38,3 +38,50 @@ html.sidebar-collapsed .sidebar .sb-brand {
         transition: none;
     }
 }
+/* ikon goyang kecil saat hover */
+.sb-item > svg:not(.sb-chev) {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sb-item:hover > svg:not(.sb-chev) {
+    transform: scale(1.12) rotate(-6deg);
+}
+
+/* header grup menyala saat terbuka */
+details.group[open]:not(.is-closing) > summary {
+    background: #eff6ff;
+    color: #2563eb;
+}
+details.group[open]:not(.is-closing) > summary .sb-chev {
+    color: #2563eb;
+}
+
+/* panah langsung berbalik saat mulai menutup (tanpa menunggu animasi selesai) */
+details.group.is-closing .sb-chev {
+    rotate: 0deg;
+}
+
+/* garis penuntun di sisi kiri submenu */
+.sb-sub {
+    border-left: 2px solid #e2e8f0;
+    padding-left: 0.5rem;
+}
+
+/* item submenu masuk bergantian */
+.sb-sub a {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease;
+}
+details[open] .sb-sub a {
+    animation: sb-sub-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms + 60ms);
+}
+.sb-sub a:hover {
+    transform: translateX(4px);
+}
+
+@keyframes sb-sub-in {
+    from { opacity: 0; transform: translateX(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sb-sub a, .sb-item > svg { animation: none !important; transition: none !important; }
+}

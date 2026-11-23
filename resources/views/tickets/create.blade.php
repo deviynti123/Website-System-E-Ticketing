@@ -33,10 +33,17 @@
         {{-- 1. Data instansi --}}
         <div data-aos="fade-up" data-aos-once="true">
             <x-form-section slug="info" number="1" title="Data Instansi" desc="Informasi identitas instansi pemohon dan penanggung jawab." :icon="$ic['building']"
-                            :chip="$ticketCode" badge="Wajib diisi" done-label="Terisi Lengkap">
+                            badge="Wajib diisi" done-label="Terisi Lengkap">
                 <div class="grid gap-5 md:grid-cols-2">
                     <x-form-field label="Nama Instansi" name="institution_name" :icon="$ic['building']" required :value="$d['institution_name'] ?? null" placeholder="Dinas Komunikasi dan Informatika" />
-                    <x-form-field label="Nomor Surat Permohonan" name="institution_number" :icon="$ic['id']" :value="$d['institution_number'] ?? null" placeholder="X/XX/XXXX/XXX" />
+                    <div>
+        <label class="mb-1.5 block text-xs font-medium text-slate-600">Nomor Tiket</label>
+                <div class="relative">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="{{ $ic['id'] }}"/></svg>
+        <input type="text" value="{{ $ticketCode }}" readonly tabindex="-1"
+               class="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3 font-mono text-sm text-slate-700 focus:outline-none">
+                </div>
+            </div>
                     <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Jane Doe" />
                     <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="nama@instansi.go.id" />
                     <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="+62 8xx-xxxx-xxxx" class="md:col-span-2" />

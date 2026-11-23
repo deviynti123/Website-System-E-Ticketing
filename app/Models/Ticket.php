@@ -75,6 +75,20 @@ class Ticket extends Model
         return $query->where('code', ltrim($code, '#'));
     }
 
+    /**
+     * Nomor tiket berurutan berikutnya: TCK-001, TCK-002, ...
+     * Hanya kode berformat TCK-<angka> yang dihitung; kode lama (mis. TCK-261119-1312) diabaikan.
+     */
+    public static function nextCode(): string
+    {
+        $max = static::where('code', 'like', 'TCK-%')
+            ->pluck('code')
+            ->map(fn ($c) => preg_match('/^TCK-(\d+)$/', $c, $m) ? (int) $m[1] : 0)
+            ->max() ?? 0;
+
+        return 'TCK-' . str_pad($max + 1, 3, '0', STR_PAD_LEFT);
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(TicketDocument::class);

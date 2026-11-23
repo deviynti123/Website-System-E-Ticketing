@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketListController;
 use App\Http\Controllers\VulnerabilityAnalysisController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,5 +44,12 @@ Route::middleware('auth')->group(function () {
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
     Route::put('/pengaturan/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+
+    Route::get('/uji-penetrasi/tiket', [TicketListController::class, 'index'])
+    ->defaults('service', 'pentest')->name('list.pentest');
+    Route::get('/tanggap-insiden/tiket', [TicketListController::class, 'index'])
+     ->defaults('service', 'incident')->name('list.incident');
+
+     Route::post('/analisis-kerentanan/{ticket}/tugaskan', [VulnerabilityAnalysisController::class, 'assign'])->name('analysis.assign');
 });
 

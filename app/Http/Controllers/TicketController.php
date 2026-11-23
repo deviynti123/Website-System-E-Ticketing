@@ -28,13 +28,13 @@ class TicketController extends Controller
             $request->session()->put('ticket_service', $service);
         }
 
-        if (! $request->session()->has('ticket_code')) {
-            $request->session()->put('ticket_code', 'TCK-' . now()->format('ymd') . '-' . random_int(1000, 9999));
-        }
+        // Nomor tiket berurutan: selalu hitung ulang nomor berikutnya yang tersedia
+        $ticketCode = Ticket::nextCode();
+        $request->session()->put('ticket_code', $ticketCode);
 
         return view('tickets.create', [
             'teams'      => self::TEAMS,
-            'ticketCode' => $request->session()->get('ticket_code'),
+            'ticketCode' => $ticketCode,
         ]);
     }
 

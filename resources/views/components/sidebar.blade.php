@@ -2,17 +2,19 @@
     $link = fn (?string $name, array $params = []) => $name && Route::has($name) ? route($name, $params) : '#';
     $active = fn (?string $pattern) => $pattern && request()->routeIs($pattern);
 
-    // Layanan yang sedang dibuka: dari ?service=..., atau dari tiket di URL, atau dari sesi form pengajuan.
+    // Layanan yang sedang dibuka: dari halaman daftar (list.*), ?service=..., tiket di URL, atau sesi form pengajuan.
     $ticketCode = request()->route('ticket');
-    $currentService = request('service')
+    $routeName  = request()->route()?->getName() ?? '';
+    $currentService = (str_starts_with($routeName, 'list.') ? substr($routeName, 5) : null)
+        ?? request('service')
         ?? ($ticketCode ? \App\Models\Ticket::byCode($ticketCode)->value('service_type') : null)
         ?? session('ticket_service', 'pentest');
 
     // label => [nama route, pola menu aktif, parameter]
-    // Kedua layanan memakai halaman yang sama (alurnya sama); dibedakan lewat ?service=
+    // Kedua layanan memakai alur yang sama; dibedakan lewat ?service= atau nama route list.*
     $menu = fn (string $service) => [
         'Pengajuan Tiket'      => ['tickets.create', 'tickets.*', ['service' => $service]],
-        'Perbaikan Kerentanan' => ['remediation.show', 'remediation.*', []],
+        'Daftar Tiket'         => ["list.$service", "list.$service", []],
     ];
 
     // Konfigurasi menu sidebar
@@ -129,7 +131,7 @@
         {{-- Monitoring --}}
         <a href="{{ $link('monitoring') }}"
            title="Monitoring"
-           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 hover:bg-slate-50">
+           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('monitoring*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
 
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M5 21V10M12 21V4M19 21v-7"/>
@@ -141,7 +143,7 @@
         {{-- Pengaturan Sistem --}}
         <a href="{{ $link('settings') }}"
            title="Pengaturan Sistem"
-           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-slate-600 hover:bg-slate-50">
+           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('settings*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
 
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="3"/>

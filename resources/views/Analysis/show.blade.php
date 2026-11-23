@@ -54,6 +54,17 @@
                 </div>
             @endif
 
+             {{-- New Tickets   --}}
+            @if (data_get($ticket, 'stage') === 'submitted')
+                <div class="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                    <p class="text-sm text-blue-800">Tiket ini belum ditugaskan. Tugaskan ke Anda untuk memulai analisis kerentanan.</p>
+                    <form method="POST" action="{{ route('analysis.assign', $id) }}">
+                        @csrf
+                        <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Tugaskan ke saya</button>
+                    </form>
+                </div>
+            @endif
+
             {{-- Stats (updated live by the script below) --}}
             <div class="mt-4 grid grid-cols-2 gap-4">
                 <div class="rounded-2xl border border-slate-200 bg-white p-5">

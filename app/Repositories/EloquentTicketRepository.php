@@ -12,7 +12,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function all(?string $status = null): array
     {
-        $query = Ticket::with('analyst')->latest('updated_at')->limit(self::LIST_LIMIT);
+        $query = Ticket::with(['analyst', 'findings'])->latest('updated_at')->limit(self::LIST_LIMIT);
 
         if ($status && ($stages = Ticket::stagesForStatus($status))) {
             $query->whereIn('stage', $stages);
@@ -23,7 +23,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function find(string $id): ?array
     {
-        $ticket = Ticket::with('analyst')->byCode($id)->first();
+        $ticket = Ticket::with(['analyst', 'findings'])->byCode($id)->first();
 
         return $ticket ? $this->toArray($ticket) : null;
     }
@@ -91,16 +91,20 @@ class EloquentTicketRepository implements TicketRepository
         $analyst = $t->analyst?->name;
 
         return [
-            'id'          => $t->code,
-            'institution' => $t->institution_name,
-            'target'      => $t->target ?? '',
-            'service'     => $t->service_type,
-            'analyst'     => $analyst ?? $t->team ?? '-',
-            'team'        => $t->team ?? $analyst ?? '-',
-            'status'      => $t->status,                 // open | ongoing | closed
-            'stage'       => $t->stage,
-            'updated'     => $t->updated_at?->locale('id')->diffForHumans() ?? '',
-            'url'         => $this->actionUrl($t),
+            'id'            => $t->code,
+            'institution'   => $t->institution_name,
+            'target'        => $t->target ?? '',
+            'service'       => $t->service_type,
+            'analyst'       => $analyst ?? $t->team ?? '-',
+            'team'          => $t->team ?? $analyst ?? '-',
+            'status'        => $t->status,                 // open | ongoing | closed
+            'stage'         => $t->stage,
+            'updated'       => $t->updated_at?->locale('id')->diffForHumans() ?? '',
+            'url'           => $this->actionUrl($t),
+            // Temuan OWASP per tiket: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
+            'findings'      => $t->findings->pluck('count', 'owasp_code')->all(),
+            // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
+            'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
         ];
     }
 

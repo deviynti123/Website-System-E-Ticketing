@@ -65,7 +65,6 @@
                     ['ticket',   'Tiket baru masuk',         'Beri tahu saat ada pengajuan tiket baru.',        true],
                     ['status',   'Perubahan status tiket',   'Beri tahu saat status tiket berubah.',            true],
                     ['incident', 'Insiden prioritas tinggi', 'Beri tahu untuk ransomware dan defacement.',      true],
-                    ['email',    'Ringkasan lewat email',    'Kirim ringkasan harian ke email Anda.',           false],
                 ] as [$key, $title, $desc, $default])
                     <li class="flex items-center justify-between gap-4 py-4">
                         <div>
