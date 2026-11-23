@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Models\Ticket;
+use App\Models\TicketFinding;
+
+class EloquentTicketRepository implements TicketRepository
+{
+    /** Batas baris di tabel dashboard (pagination menyusul). */
+    private const LIST_LIMIT = 50;
+
+    public function all(?string $status = null): array
+    {
+        $query = Ticket::with(['analyst', 'findings'])->latest('updated_at')->limit(self::LIST_LIMIT);
+
+        if ($status && ($stages = Ticket::stagesForStatus($status))) {
+            $query->whereIn('stage', $stages);
+        }
+
+        return $query->get()->map(fn (Ticket $t) => $this->toArray($t))->all();
+    }
+
+    public function find(string $id): ?array
+    {
+        $ticket = Ticket::with(['analyst', 'findings'])->byCode($id)->first();
+
+        return $ticket ? $this->toArray($ticket) : null;
+    }
+
+    public function stats(): array
+    {
+        $byStage = Ticket::query()
+            ->selectRaw('stage, COUNT(*) as total')
+            ->groupBy('stage')
+            ->pluck('total', 'stage');
+
+        $count = fn (string $status) => (int) collect(Ticket::stagesForStatus($status))
+            ->sum(fn ($stage) => $byStage[$stage] ?? 0);
+
+        return [
+            'total'   => (int) $byStage->sum(),
+            'open'    => $count('open'),
+            'ongoing' => $count('ongoing'),
+            'closed'  => $count('closed'),
+        ];
+    }
+
+    public function owaspDistribution(): array
+    {
+        $names = config('owasp');
+
+        return TicketFinding::query()
+            ->selectRaw('owasp_code, SUM(`count`) as total')
+            ->groupBy('owasp_code')
+            ->orderByDesc('total')
+            ->limit(8)
+            ->get()
+            ->map(fn ($row) => [
+                $row->owasp_code . ': ' . ($names[$row->owasp_code] ?? $row->owasp_code),
+                (int) $row->total,
+            ])
+            ->all();
+    }
+
+    public function sla(): int
+    {
+        $stats = $this->stats();
+
+        return $stats['total'] > 0 ? (int) round($stats['closed'] / $stats['total'] * 100) : 0;
+    }
+
+    public function incidentCounts(): array
+    {
+        $counts = Ticket::query()
+            ->where('service_type', Ticket::SERVICE_INCIDENT)
+            ->whereNotNull('incident_type')
+            ->selectRaw('incident_type, COUNT(*) as total')
+            ->groupBy('incident_type')
+            ->pluck('total', 'incident_type');
+
+        return [
+            'ransomware' => (int) ($counts['ransomware'] ?? 0),
+            'defacement' => (int) ($counts['defacement'] ?? 0),
+        ];
+    }
+
+    /** Bentuk array yang sama dengan DummyTicketRepository, jadi view lama tetap jalan. */
+    private function toArray(Ticket $t): array
+    {
+        $analyst = $t->analyst?->name;
+
+        return [
+            'id'            => $t->code,
+            'institution'   => $t->institution_name,
+            'target'        => $t->target ?? '',
+            'service'       => $t->service_type,
+            'analyst'       => $analyst ?? $t->team ?? '-',
+            'team'          => $t->team ?? $analyst ?? '-',
+            'status'        => $t->status,                 // open | ongoing | closed
+            'stage'         => $t->stage,
+            'updated'       => $t->updated_at?->locale('id')->diffForHumans() ?? '',
+            'url'           => $this->actionUrl($t),
+            // Temuan OWASP per tiket: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
+            'findings'      => $t->findings->pluck('count', 'owasp_code')->all(),
+            // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
+            'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
+        ];
+    }
+
+    /** Tombol "Tinjau/Lanjutkan/Lihat" di dashboard mengarah sesuai stage tiket. */
+    private function actionUrl(Ticket $t): string
+    {
+        return match ($t->stage) {
+            Ticket::STAGE_REMEDIATION                          => route('remediation.show', $t->code),
+            Ticket::STAGE_VERIFICATION, Ticket::STAGE_CLOSED   => route('remediation.result', $t->code),
+            default                                            => route('analysis.show', $t->code),
+        };
+    }
+}

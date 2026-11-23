@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
+use App\Services\TicketWorkflow;
+use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -17,13 +20,21 @@ class TicketController extends Controller
 
     public function create(Request $request)
     {
-        if (! $request->session()->has('ticket_code')) {
-            $request->session()->put('ticket_code', 'TCK-' . now()->format('ymd') . '-' . random_int(1000, 9999));
+        // Jenis layanan ikut dari link sidebar: ?service=pentest | ?service=incident
+        if ($request->has('service')) {
+            $service = in_array($request->query('service'), Ticket::SERVICES, true)
+                ? $request->query('service')
+                : Ticket::SERVICE_PENTEST;
+            $request->session()->put('ticket_service', $service);
         }
+
+        // Nomor tiket berurutan: selalu hitung ulang nomor berikutnya yang tersedia
+        $ticketCode = Ticket::nextCode();
+        $request->session()->put('ticket_code', $ticketCode);
 
         return view('tickets.create', [
             'teams'      => self::TEAMS,
-            'ticketCode' => $request->session()->get('ticket_code'),
+            'ticketCode' => $ticketCode,
         ]);
     }
 
@@ -93,7 +104,7 @@ class TicketController extends Controller
         ]);
     }
 
-       public function finalize(Request $request)
+    public function finalize(Request $request, TicketWorkflow $workflow)
     {
         $draft = $request->session()->get('ticket_draft');
 
@@ -107,11 +118,23 @@ class TicketController extends Controller
             ['commitment.accepted' => 'Centang pernyataan komitmen sebelum mengirim tiket.']
         );
 
-        $request->session()->forget(['ticket_draft', 'ticket_code']);
+        try {
+            $ticket = $workflow->submit(
+                $draft['data'],
+                $draft['documents'],
+                $request->session()->get('ticket_service', Ticket::SERVICE_PENTEST),
+                $request->user()
+            );
+        } catch (DomainException $e) {
+            return back()->withErrors(['commitment' => $e->getMessage()]);
+        }
+
+        $request->session()->forget(['ticket_draft', 'ticket_code', 'ticket_service']);
 
         return redirect()->route('dashboard')
-            ->with('status', 'Tiket berhasil dikirim (data contoh, belum tersimpan ke database).');
+            ->with('status', "Tiket {$ticket->code} berhasil dikirim.");
     }
+
     public function downloadTemplate()
     {
         $path = 'templates/Template-NDA.docx';

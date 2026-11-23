@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\Ticket;
+
 class OwaspProgress
 {
-    /** Minimum number of fulfilled (close) categories required. */
+    /** Minimal kategori terpenuhi (status "close") yang ditampilkan di halaman perbaikan & hasil. */
     public const MIN_FULFILLED = 5;
 
     public static function categories()
@@ -15,30 +17,42 @@ class OwaspProgress
         )->values();
     }
 
-    /** Per-category status for a ticket, built from the session (dummy storage). */
-    public static function forTicket(string $ticket): array
+    /**
+     * Status per kategori OWASP untuk satu tiket, dibaca dari tabel ticket_findings.
+     *
+     * Bentuk return sama dengan versi session sebelumnya, jadi view tidak perlu diubah.
+     *
+     * ATURAN PENUTUPAN TIKET ('passed'), ubah di sini kalau aturannya berbeda:
+     *   - tiket punya minimal 1 temuan,
+     *   - TIDAK ada kategori bertemuan yang masih open / partially_open,
+     *   - jumlah kategori terpenuhi >= MIN_FULFILLED.
+     * Kategori tanpa temuan dianggap "close" (tidak ada masalah).
+     */
+    public static function forTicket(string|Ticket $ticket): array
     {
-        $findings = session("analysis.$ticket", []);       // [code => count]
-        $verified = session("verification.$ticket", []);   // [code => open|partially_open|close]
+        $ticket   = $ticket instanceof Ticket ? $ticket : Ticket::byCode($ticket)->firstOrFail();
+        $findings = $ticket->findings->keyBy('owasp_code');
 
-        $rows = self::categories()->map(function ($c) use ($findings, $verified) {
-            $has = isset($findings[$c['code']]);
+        $rows = self::categories()->map(function ($c) use ($findings) {
+            $f = $findings->get($c['code']);
 
             return $c + [
-                'has_finding' => $has,
-                'count'       => (int) ($findings[$c['code']] ?? 0),
-                'status'      => $has ? ($verified[$c['code']] ?? 'open') : 'close',
+                'has_finding' => $f !== null,
+                'count'       => (int) ($f?->count ?? 0),
+                'status'      => $f?->status ?? 'close',
             ];
         });
 
-        $fulfilled = $rows->where('status', 'close')->count();
+        $fulfilled  = $rows->where('status', 'close')->count();
+        $unresolved = $rows->where('has_finding', true)->where('status', '!=', 'close')->count();
 
         return [
-            'rows'      => $rows,
-            'fulfilled' => $fulfilled,
-            'pending'   => $rows->count() - $fulfilled,
-            'min'       => self::MIN_FULFILLED,
-            'passed'    => $fulfilled >= self::MIN_FULFILLED,
+            'rows'       => $rows,
+            'fulfilled'  => $fulfilled,
+            'pending'    => $rows->count() - $fulfilled,
+            'unresolved' => $unresolved,
+            'min'        => self::MIN_FULFILLED,
+            'passed'     => $findings->isNotEmpty() && $unresolved === 0 && $fulfilled >= self::MIN_FULFILLED,
         ];
     }
 }

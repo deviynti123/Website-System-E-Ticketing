@@ -3,33 +3,53 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RemediationController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketListController;
 use App\Http\Controllers\VulnerabilityAnalysisController;
 use Illuminate\Support\Facades\Route;
 
-// Authentication routes
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+// Hanya untuk yang BELUM login
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+});
 
-// Dashboard routes
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-Route::get('/dashboard', [DashboardController::class, 'index']);
-Route::get('/dashboard/download-report', [DashboardController::class, 'downloadReport'])->name('dashboard.report');
+// Semua halaman lain wajib login
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Ticket & NDA Submission routes (Multi-step form & Review)
-Route::get('/pengajuan-tiket', [TicketController::class, 'create'])->name('tickets.create');
-Route::post('/tickets/review', [TicketController::class, 'review'])->name('tickets.review');
-Route::get('/tickets/review', [TicketController::class, 'confirmView'])->name('tickets.confirm-view');
-Route::post('/tickets/finalize', [TicketController::class, 'finalize'])->name('tickets.finalize');
-Route::get('/tickets/template-nda', [TicketController::class, 'downloadTemplate'])->name('tickets.template-nda');
+    // Dashboard
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/dashboard/download-report', [DashboardController::class, 'downloadReport'])->name('dashboard.report');
 
-// Vulnerability Analysis (OWASP Top 10 Determination & Matrix)
-Route::get('/analisis-kerentanan/{ticket?}', [VulnerabilityAnalysisController::class, 'show'])->name('analysis.show');
-Route::put('/analisis-kerentanan/{ticket}', [VulnerabilityAnalysisController::class, 'update'])->name('analysis.update');
+    // Pengajuan tiket + NDA (multi-step form & review)
+    Route::get('/pengajuan-tiket', [TicketController::class, 'create'])->name('tickets.create');
+    Route::post('/tickets/review', [TicketController::class, 'review'])->name('tickets.review');
+    Route::get('/tickets/review', [TicketController::class, 'confirmView'])->name('tickets.confirm-view');
+    Route::post('/tickets/finalize', [TicketController::class, 'finalize'])->name('tickets.finalize');
+    Route::get('/tickets/template-nda', [TicketController::class, 'downloadTemplate'])->name('tickets.template-nda');
 
-// Remediation (Perbaikan Kerentanan + Hasil Verifikasi)
-Route::get('/perbaikan-kerentanan/{ticket?}', [RemediationController::class, 'show'])->name('remediation.show');
-Route::post('/perbaikan-kerentanan/{ticket}', [RemediationController::class, 'store'])->name('remediation.store');
-Route::get('/hasil-verifikasi/{ticket?}', [RemediationController::class, 'result'])->name('remediation.result');
-Route::put('/hasil-verifikasi/{ticket}', [RemediationController::class, 'verify'])->name('remediation.verify');
+    // Analisis kerentanan (OWASP Top 10)
+    Route::get('/analisis-kerentanan/{ticket?}', [VulnerabilityAnalysisController::class, 'show'])->name('analysis.show');
+    Route::put('/analisis-kerentanan/{ticket}', [VulnerabilityAnalysisController::class, 'update'])->name('analysis.update');
+
+    // Perbaikan kerentanan + hasil verifikasi
+    Route::get('/perbaikan-kerentanan/{ticket?}', [RemediationController::class, 'show'])->name('remediation.show');
+    Route::post('/perbaikan-kerentanan/{ticket}', [RemediationController::class, 'store'])->name('remediation.store');
+    Route::get('/hasil-verifikasi/{ticket?}', [RemediationController::class, 'result'])->name('remediation.result');
+    Route::put('/hasil-verifikasi/{ticket}', [RemediationController::class, 'verify'])->name('remediation.verify');
+
+    // Pengaturan sistem
+    Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
+    Route::put('/pengaturan/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+
+    Route::get('/uji-penetrasi/tiket', [TicketListController::class, 'index'])
+    ->defaults('service', 'pentest')->name('list.pentest');
+    Route::get('/tanggap-insiden/tiket', [TicketListController::class, 'index'])
+     ->defaults('service', 'incident')->name('list.incident');
+
+     Route::post('/analisis-kerentanan/{ticket}/tugaskan', [VulnerabilityAnalysisController::class, 'assign'])->name('analysis.assign');
+});
+

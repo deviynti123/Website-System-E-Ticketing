@@ -2,34 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
 use App\Repositories\TicketRepository;
+use App\Services\TicketWorkflow;
 use App\Support\OwaspProgress;
+use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class RemediationController extends Controller
 {
     // Form Perbaikan
     public function show(TicketRepository $tickets, ?string $ticket = null)
     {
-        // Opened from the sidebar without a ticket: send the user to pick one
+        // Dibuka dari sidebar tanpa tiket: arahkan user memilih tiket dulu
         if (! $ticket) {
             return redirect()->route('analysis.show');
         }
 
-        if (! session()->has("analysis.$ticket")) {
+        $model = $this->findModel($ticket);
+
+        if ($model->findings()->doesntExist()) {
             return $this->needsAnalysis($ticket);
         }
 
         return view('remediation.show', [
             'ticket'   => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
-            'progress' => OwaspProgress::forTicket($ticket),
-            'report'   => session("remediation.$ticket"),
+            'progress' => OwaspProgress::forTicket($model),
+            'report'   => $this->latestReport($model),
         ]);
     }
 
-    public function store(Request $request, string $ticket)
+    public function store(Request $request, TicketWorkflow $workflow, string $ticket)
     {
+        $model = $this->findModel($ticket);
+
         $request->validate(
             ['report' => ['required', 'file', 'mimes:pdf,docx', 'max:10240']],
             [
@@ -39,20 +47,23 @@ class RemediationController extends Controller
             ]
         );
 
-        $file   = $request->file('report');
-        $size   = $file->getSize();
-        $sha256 = hash_file('sha256', $file->getRealPath());
-        $path   = $file->store("remediation/$ticket", 'local');
+        $file = $request->file('report');
+        $path = $file->store("remediation/{$model->code}", 'local');
 
-        session(["remediation.$ticket" => [
-            'path'         => $path,
-            'name'         => $file->getClientOriginalName(),
-            'size'         => $size,
-            'sha256'       => $sha256,
-            'submitted_at' => now()->toDateTimeString(),
-        ]]);
+        try {
+            $workflow->addRemediation($model, [
+                'name'   => $file->getClientOriginalName(),
+                'path'   => $path,
+                'size'   => $file->getSize(),
+                'sha256' => hash_file('sha256', $file->getRealPath()),
+            ], $request->user());
+        } catch (DomainException $e) {
+            Storage::disk('local')->delete($path); // jangan tinggalkan file yatim
 
-        return redirect()->route('remediation.result', $ticket)
+            return back()->withErrors(['report' => $e->getMessage()]);
+        }
+
+        return redirect()->route('remediation.result', $model->code)
             ->with('status', 'Dokumen perbaikan berhasil dikirim.');
     }
 
@@ -63,41 +74,59 @@ class RemediationController extends Controller
             return redirect()->route('analysis.show');
         }
 
-        if (! session()->has("analysis.$ticket")) {
+        $model = $this->findModel($ticket);
+
+        if ($model->findings()->doesntExist()) {
             return $this->needsAnalysis($ticket);
         }
 
         return view('remediation.result', [
             'ticket'   => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
-            'progress' => OwaspProgress::forTicket($ticket),
-            'report'   => session("remediation.$ticket"),
+            'progress' => OwaspProgress::forTicket($model),
+            'report'   => $this->latestReport($model),
         ]);
     }
 
-    public function verify(Request $request, string $ticket)
+    public function verify(Request $request, TicketWorkflow $workflow, string $ticket)
     {
+        $model = $this->findModel($ticket);
+
         $validated = $request->validate([
             'status'   => ['nullable', 'array'],
             'status.*' => ['in:open,partially_open,close'],
         ]);
 
-        $findings = session("analysis.$ticket", []);
+        try {
+            $result = $workflow->verify($model, $validated['status'] ?? [], $request->user());
+        } catch (DomainException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
 
-        session(["verification.$ticket" => collect($validated['status'] ?? [])
-            ->only(array_keys($findings))
-            ->all()]);
+        $message = $result->stage === Ticket::STAGE_CLOSED
+            ? 'Hasil verifikasi disimpan. Persyaratan terpenuhi, tiket ditutup.'
+            : 'Hasil verifikasi disimpan. Persyaratan belum terpenuhi, instansi perlu mengunggah perbaikan ulang.';
 
-        return redirect()->route('remediation.result', $ticket)
-            ->with('status', 'Hasil verifikasi disimpan.');
+        return redirect()->route('remediation.result', $model->code)->with('status', $message);
     }
 
-    private function findTicket(TicketRepository $tickets, string $id)
+    private function findModel(string $code): Ticket
     {
-        $data = $tickets->find($id) ?? $tickets->find('#' . $id);
+        return Ticket::byCode($code)->firstOrFail();
+    }
+
+    private function findTicket(TicketRepository $tickets, string $id): array
+    {
+        $data = $tickets->find($id);
         abort_if(! $data, 404);
 
         return $data;
+    }
+
+    /** Dokumen perbaikan putaran terakhir, dalam bentuk array yang dipakai view. */
+    private function latestReport(Ticket $ticket): ?array
+    {
+        return $ticket->remediationReports()->orderByDesc('round')->first()?->toArray();
     }
 
     private function needsAnalysis(string $ticket)
