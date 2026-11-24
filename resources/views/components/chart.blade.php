@@ -1,30 +1,44 @@
-@props(['slices' => [], 'size' => 230, 'unit' => '', 'legend' => null, 'nameOnly' => false, 'textColor' => '#ffffff'])
+@props(['slices' => [], 'size' => 260, 'unit' => '', 'legend' => null, 'nameOnly' => false, 'showNames' => true, 'textColor' => '#ffffff', 'hole' => null])
 
 @php
     // slices: [[label, nilai, warna-hex, [teks tooltip (opsional)]], ...]
-    // legend (opsional): [[label, warna-hex, jumlah], ...]
+    // legend (opsional): [[label, warna-hex, jumlah], ...]  (kalau kosong, otomatis dari irisan)
+    // showNames: tulis nama irisan di dalam cincin
+    // hole: lubang donut. null = otomatis (0.34 kalau nameOnly supaya cincin tebal, selain itu 0.5)
     $total = collect($slices)->sum(fn ($s) => $s[1]);
-    $many  = $nameOnly || count($slices) > 4;
+    $hole  = min(0.75, max(0.2, (float) ($hole ?? ($nameOnly ? 0.34 : 0.5))));
+    $R     = 50;
+    $r     = $R * $hole;
+    $rm    = ($R + $r) / 2;          // jari-jari tengah cincin (posisi label)
     $acc   = 0;
     $parts = [];
 
-    $labelR = $many ? 0.64 : 0.56;
-    $shadow = $textColor === '#ffffff' ? 'text-shadow:0 1px 2px rgba(0,0,0,.3);' : '';
+    $pt = fn ($rad, $ang) => [50 + $rad * sin($ang), 50 - $rad * cos($ang)];
+
+    $ringPx = ($R - $r) / 100 * $size;   // tebal cincin dalam px
 
     foreach ($slices as $s) {
-        $frac = $total > 0 ? $s[1] / $total : 0;
-        $a0   = $acc * 2 * M_PI;
-        $a1   = ($acc + $frac) * 2 * M_PI;
-        $mid  = ($acc + $frac / 2) * 2 * M_PI;
+        $frac  = $total > 0 ? $s[1] / $total : 0;
+        $a0    = $acc * 2 * M_PI;
+        $a1    = ($acc + $frac) * 2 * M_PI;
+        $mid   = ($acc + $frac / 2) * 2 * M_PI;
+        $large = $frac > 0.5 ? 1 : 0;
+
+        [$ox0, $oy0] = $pt($R, $a0);
+        [$ox1, $oy1] = $pt($R, $a1);
+        [$ix0, $iy0] = $pt($r, $a0);
+        [$ix1, $iy1] = $pt($r, $a1);
+        [$lx, $ly]   = $pt($rm, $mid);
 
         $path = sprintf(
-            'M50 50 L%.3f %.3f A50 50 0 %d 1 %.3f %.3f Z',
-            50 + 50 * sin($a0), 50 - 50 * cos($a0),
-            $frac > 0.5 ? 1 : 0,
-            50 + 50 * sin($a1), 50 - 50 * cos($a1)
+            'M%.3f %.3f A%.3f %.3f 0 %d 1 %.3f %.3f L%.3f %.3f A%.3f %.3f 0 %d 0 %.3f %.3f Z',
+            $ox0, $oy0, $R, $R, $large, $ox1, $oy1,
+            $ix1, $iy1, $r, $r, $large, $ix0, $iy0
         );
 
-        $arcW = 2 * ($size / 2 * $labelR) * sin(min($frac, 0.5) * M_PI) * 0.9;
+        // Lebar kotak teks: dibatasi lebar busur irisan dan tebal cincin
+        $chord = 2 * ($rm / 100 * $size) * sin(min($frac, 0.5) * M_PI);
+        $boxW  = max(44, min($chord * 0.88, max($ringPx * 1.25, 60)));
 
         $parts[] = [
             'label' => $s[0],
@@ -34,14 +48,15 @@
             'frac'  => $frac,
             'full'  => $frac > 0.999,
             'path'  => $path,
-            'w'     => max(44, round($arcW)),
-            'x'     => $frac > 0.99 ? 50 : 50 + 50 * $labelR * sin($mid),
-            'y'     => $frac > 0.99 ? 50 : 50 - 50 * $labelR * cos($mid),
+            'w'     => round($boxW),
+            'x'     => $lx,
+            'y'     => $ly,
         ];
         $acc += $frac;
     }
 
-    $nameFs = max(9, round($size * 0.042));
+    $shadow = $textColor === '#ffffff' ? 'text-shadow:0 1px 2px rgba(0,0,0,.35);' : '';
+    $nameFs = max(8, round($size * 0.037));
     $pctFs  = max(10, round($size * 0.05));
 
     $legendItems = $legend ?? collect($parts)->map(fn ($p) => [$p['label'], $p['color'], $p['value']])->all();
@@ -51,12 +66,12 @@
 <div style="display:flex; flex-direction:column; align-items:center; gap:0.9rem; width:100%;">
 
     <div style="position:relative; width:{{ $size }}px; height:{{ $size }}px; max-width:100%;">
-        <svg viewBox="0 0 100 100" style="position:absolute; inset:0; width:100%; height:100%;" role="img" aria-label="Pie chart">
+        <svg viewBox="0 0 100 100" style="position:absolute; inset:0; width:100%; height:100%;" role="img" aria-label="Donut chart">
             @if ($total > 0)
                 @foreach ($parts as $p)
                     @continue($p['frac'] <= 0)
                     @if ($p['full'])
-                        <circle cx="50" cy="50" r="50" fill="{{ $p['color'] }}">
+                        <circle cx="50" cy="50" r="{{ $rm }}" fill="none" stroke="{{ $p['color'] }}" stroke-width="{{ $R - $r }}">
                             <title>{{ $p['label'] }}: {{ $p['value'] }} {{ $unit }} (100%)</title>
                         </circle>
                     @else
@@ -66,31 +81,21 @@
                     @endif
                 @endforeach
             @else
-                <circle cx="50" cy="50" r="50" fill="#e2e8f0"/>
+                <circle cx="50" cy="50" r="{{ $rm }}" fill="none" stroke="#e2e8f0" stroke-width="{{ $R - $r }}"/>
             @endif
         </svg>
 
+        {{-- Nama + persen di dalam tiap warna (lubang tengah dibiarkan kosong) --}}
         @foreach ($parts as $p)
-            @if ($many)
-                {{-- Nama instansi + persen, horizontal rata tengah --}}
-                @if ($p['frac'] >= 0.04)
-                    <div style="position:absolute; left:{{ $p['x'] }}%; top:{{ $p['y'] }}%; transform:translate(-50%,-50%);
-                                width:{{ $p['w'] }}px; text-align:center; color:{{ $textColor }}; line-height:1.2;
-                                overflow-wrap:break-word; pointer-events:none; {{ $shadow }}">
+            @if ($p['frac'] >= 0.05)
+                <div style="position:absolute; left:{{ $p['x'] }}%; top:{{ $p['y'] }}%; transform:translate(-50%,-50%);
+                            width:{{ $p['w'] }}px; text-align:center; color:{{ $textColor }}; line-height:1.15;
+                            overflow-wrap:break-word; pointer-events:none; {{ $shadow }}">
+                    @if ($showNames)
                         <div style="font-size:{{ $nameFs }}px; font-weight:600;">{{ $p['label'] }}</div>
-                        <div style="font-size:{{ $pctFs }}px; font-weight:700; margin-top:2px;">{{ round($p['frac'] * 100) }}%</div>
-                    </div>
-                @endif
-            @else
-                {{-- Nama + jumlah + persen --}}
-                @if ($p['frac'] >= 0.12)
-                    <div style="position:absolute; left:{{ $p['x'] }}%; top:{{ $p['y'] }}%; transform:translate(-50%,-50%);
-                                text-align:center; color:{{ $textColor }}; line-height:1.3; white-space:nowrap; pointer-events:none; {{ $shadow }}">
-                        <div style="font-size:{{ max(10, round($size * 0.055)) }}px; font-weight:700;">{{ $p['label'] }}</div>
-                        <div style="font-size:{{ max(9, round($size * 0.048)) }}px; margin-top:1px;">{{ $p['value'] }} {{ $unit }}</div>
-                        <div style="font-size:{{ max(11, round($size * 0.065)) }}px; font-weight:700;">{{ round($p['frac'] * 100) }}%</div>
-                    </div>
-                @endif
+                    @endif
+                    <div style="font-size:{{ $pctFs }}px; font-weight:700; margin-top:{{ $showNames ? 2 : 0 }}px;">{{ round($p['frac'] * 100) }}%</div>
+                </div>
             @endif
         @endforeach
     </div>

@@ -104,7 +104,7 @@ class TicketWorkflow
      * Analisis hanya bisa diubah sebelum masuk tahap perbaikan; setelah itu terkunci,
      * supaya status verifikasi tidak ter-reset.
      */
-    public function saveAnalysis(Ticket $ticket, array $findings, bool $continue, ?User $by = null): Ticket
+        public function saveAnalysis(Ticket $ticket, array $findings, bool $continue, ?User $by = null, array $details = []): Ticket
     {
         $findings = collect($findings)
             ->only(array_keys(config('owasp')))
@@ -118,7 +118,7 @@ class TicketWorkflow
             throw new DomainException('Pilih minimal satu kategori OWASP sebelum melanjutkan.');
         }
 
-        return DB::transaction(function () use ($ticket, $findings, $continue, $by) {
+        return DB::transaction(function () use ($ticket, $findings, $continue, $by, $details) {
             $ticket = $this->lock($ticket);
             $this->assertStage($ticket, [Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS], 'Analisis kerentanan');
 
@@ -126,7 +126,10 @@ class TicketWorkflow
 
             foreach ($findings as $code => $count) {
                 // updateOrCreate: kategori lama tetap membawa status-nya.
-                $ticket->findings()->updateOrCreate(['owasp_code' => $code], ['count' => $count]);
+                $ticket->findings()->updateOrCreate(
+                    ['owasp_code' => $code],
+                    ['count' => $count, 'details' => ! empty($details[$code]) ? $details[$code] : null]
+                );
             }
 
             $ticket->update(['stage' => $continue ? Ticket::STAGE_REMEDIATION : Ticket::STAGE_ANALYSIS]);
@@ -136,7 +139,6 @@ class TicketWorkflow
             return $ticket;
         });
     }
-
     /**
      * Pasca Pelaksanaan: instansi mengunggah dokumen perbaikan (satu unggahan = satu putaran).
      *

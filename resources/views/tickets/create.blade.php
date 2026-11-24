@@ -33,9 +33,9 @@
         {{-- 1. Data instansi --}}
         <div data-aos="fade-up" data-aos-once="true">
             <x-form-section slug="info" number="1" title="Data Instansi" desc="Informasi identitas instansi pemohon dan penanggung jawab." :icon="$ic['building']"
-                            badge="Wajib diisi" done-label="Terisi Lengkap">
+                     badge="Wajib diisi" done-label="Terisi Lengkap">
                 <div class="grid gap-5 md:grid-cols-2">
-                    <x-form-field label="Nama Instansi" name="institution_name" :icon="$ic['building']" required :value="$d['institution_name'] ?? null" placeholder="Dinas Komunikasi dan Informatika" />
+                    <x-form-field label="Nama Instansi" name="institution_name" :icon="$ic['building']" required :value="$d['institution_name'] ?? null" placeholder="Masukkan Nama Instansi" />
                     <div>
         <label class="mb-1.5 block text-xs font-medium text-slate-600">Nomor Tiket</label>
                 <div class="relative">
@@ -44,9 +44,9 @@
                class="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 py-2.5 pl-10 pr-3 font-mono text-sm text-slate-700 focus:outline-none">
                 </div>
             </div>
-                    <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Jane Doe" />
-                    <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="nama@instansi.go.id" />
-                    <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="+62 8xx-xxxx-xxxx" class="md:col-span-2" />
+                    <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Masukkan Nama" />
+                    <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="Masukkan Email" />
+                    <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="Masukkan Nomor Telepon" class="md:col-span-2" />
                 </div>
             </x-form-section>
         </div>
@@ -82,7 +82,7 @@
                         </select>
                         @error('team') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
-                    <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="pic@csirt.go.id" />
+                    <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="Masukkan Email PIC" />
                     <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$d['start_date'] ?? null" />
                     <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$d['end_date'] ?? null" />
                 </div>

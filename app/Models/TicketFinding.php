@@ -12,11 +12,11 @@ class TicketFinding extends Model
     public const STATUS_CLOSE          = 'close';
     public const STATUSES = [self::STATUS_OPEN, self::STATUS_PARTIALLY_OPEN, self::STATUS_CLOSE];
 
-    protected $fillable = ['ticket_id', 'owasp_code', 'count', 'status', 'note', 'verified_by', 'verified_at'];
+    protected $fillable = ['ticket_id', 'owasp_code', 'count', 'details', 'status', 'note', 'verified_by', 'verified_at'];
 
     protected function casts(): array
     {
-        return ['count' => 'integer', 'verified_at' => 'datetime'];
+        return ['count' => 'integer', 'details' => 'array', 'verified_at' => 'datetime'];
     }
 
     public function ticket(): BelongsTo
