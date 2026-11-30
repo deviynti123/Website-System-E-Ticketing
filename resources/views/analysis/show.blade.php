@@ -30,7 +30,7 @@
         <div class="mt-2 flex items-start justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500">Nilai tiap kategori OWASP Top 10: belum diuji, aman, atau ada temuan.</p>
+                <p class="text-sm text-slate-500">Centang jenis temuan pada tiap kategori OWASP Top 10. Kategori tanpa centang dianggap aman.</p>
             </div>
             <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
@@ -48,7 +48,7 @@
             @if ($editable)
                 <div class="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
                     <span class="font-semibold">Langkah Anda:</span>
-                    nilai minimal {{ $minAssessed }} kategori, lalu kirim hasilnya. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
+                    centang temuan pada tiap kategori, lalu kirim hasilnya. Kategori tanpa centang dianggap aman. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
                 </div>
             @elseif ($stage === 'submitted')
                 {{-- Tim menugaskan dirinya sendiri, tanpa admin --}}
@@ -98,14 +98,7 @@
             @endif
 
             {{-- Ringkasan (diperbarui langsung oleh skrip di bawah) --}}
-            <div class="mt-4 grid grid-cols-3 gap-4">
-                <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                    <div class="text-sm text-slate-500">Kategori dinilai</div>
-                    <div class="mt-1">
-                        <span id="stat-assessed" class="text-3xl font-bold">0</span>
-                        <span class="text-sm text-slate-400">dari {{ $total }} (minimal {{ $minAssessed }})</span>
-                    </div>
-                </div>
+            <div class="mt-4 grid grid-cols-2 gap-4">
                 <div class="rounded-2xl border border-slate-200 bg-white p-5">
                     <div class="text-sm text-slate-500">Kategori ada temuan</div>
                     <div class="mt-1">
@@ -132,7 +125,7 @@
                 <div class="border-b border-slate-100 p-5">
                     <h2 class="font-semibold text-slate-900">Penilaian kerentanan (OWASP Top 10)</h2>
                     <p class="text-sm text-slate-500">
-                        Klik sebuah kategori untuk membuka subkategorinya. Pilih "Ada temuan" lalu centang jenis temuan yang ditemukan.
+                        Klik sebuah kategori untuk membuka subkategorinya, lalu centang jenis temuan yang ditemukan. Kategori tanpa centang dianggap aman.
                     </p>
                 </div>
 
@@ -164,13 +157,12 @@
                         @php
                             $code       = $c['code'];
                             $sv         = $saved[$code] ?? null;
-                            $state      = $hasOld ? old("findings.$code.state", 'not_tested') : ($sv['state'] ?? 'not_tested');
                             $subItems   = $catalog[$code] ?? [];
                             $savedItems = $sv['items'] ?? [];
-                            $manual     = $hasOld
-                                ? (int) old("findings.$code.count", 1)
-                                : (int) (empty($savedItems) ? ($sv['count'] ?? 1) : 1);
-                            $manual     = max($manual, 1);
+                            $hasPicked  = $hasOld
+                                ? collect(old("findings.$code.items", []))->contains(fn ($i) => ! empty($i['selected']))
+                                : ! empty($savedItems);
+                            $state      = $hasPicked ? 'finding' : 'none';
                         @endphp
 
                         <div data-cat data-state="{{ $state }}"
@@ -184,19 +176,6 @@
                                     <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
                                     <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
-
-                                {{-- Tiga pilihan penilaian --}}
-                                <div class="flex shrink-0 rounded-lg bg-slate-100 p-1 text-xs font-medium">
-                                    @foreach (['not_tested' => ['Belum diuji', 'peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm'],
-                                               'safe'       => ['Aman',        'peer-checked:bg-emerald-100 peer-checked:text-emerald-700'],
-                                               'finding'    => ['Ada temuan',  'peer-checked:bg-red-100 peer-checked:text-red-700']] as $val => [$text, $cls])
-                                        <label class="cursor-pointer">
-                                            <input type="radio" class="peer sr-only" name="findings[{{ $code }}][state]" value="{{ $val }}"
-                                                   @checked($state === $val) @disabled(! $editable)>
-                                            <span class="block rounded-md px-3 py-1.5 text-slate-500 transition-colors duration-200 {{ $cls }}">{{ $text }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
                             </div>
 
                             {{-- Subkategori --}}
@@ -264,17 +243,6 @@
                                     </li>
                                 </ul>
 
-                                {{-- Jumlah manual, dipakai kalau tidak ada subkategori yang dipilih --}}
-                                <div data-manual class="mt-4 hidden items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200">
-                                    <span class="text-sm text-slate-600">Jumlah temuan (tanpa rincian subkategori)</span>
-                                    <div data-stepper class="flex items-center rounded-lg border border-slate-200 bg-white">
-                                        <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
-                                        <input type="number" data-count min="1" max="999" value="{{ $manual }}"
-                                               name="findings[{{ $code }}][count]"
-                                               class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                        <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
-                                    </div>
-                                </div>
                             </div>
                                 </div>
                             </div>
@@ -314,10 +282,8 @@
             const form = document.getElementById('analysis-form');
             if (!form) return;
 
-            const MIN = parseInt(form.dataset.min, 10) || 5;
             const editable = form.dataset.editable === '1';
             const cats = [...form.querySelectorAll('[data-cat]')];
-            const statAssessed = document.getElementById('stat-assessed');
             const statFindings = document.getElementById('stat-findings');
             const statTotal = document.getElementById('stat-total');
             const btnContinue = document.getElementById('btn-continue');
@@ -325,14 +291,11 @@
             const hint = document.getElementById('continue-hint');
 
             const num = (el) => Math.max(parseInt(el && el.value, 10) || 0, 0);
-            const stateOf = (cat) => {
-                const r = cat.querySelector('input[type=radio]:checked');
-                return r ? r.value : 'not_tested';
-            };
-            const setState = (cat, state) => {
-                const r = cat.querySelector('input[type=radio][value="' + state + '"]');
-                if (r) r.checked = true;
-            };
+            const picked = (cat) => [...cat.querySelectorAll('[data-item]:checked')];
+            const categoryTotal = (cat) => picked(cat).reduce(
+                (sum, cb) => sum + num(cb.closest('li').querySelector('[data-count]')), 0
+            );
+
             const isOpen = (cat) => cat.querySelector('[data-toggle]').getAttribute('aria-expanded') === 'true';
             const setPanel = (cat, open) => {
                 const panel = cat.querySelector('[data-panel]');
@@ -342,55 +305,37 @@
                 cat.querySelector('[data-toggle]').setAttribute('aria-expanded', open ? 'true' : 'false');
                 cat.querySelector('[data-chev]').classList.toggle('rotate-180', open);
             };
-            const openPanel = (cat) => setPanel(cat, true);
-            const categoryTotal = (cat) => {
-                const picked = [...cat.querySelectorAll('[data-item]:checked')];
-                if (picked.length) {
-                    return picked.reduce((sum, cb) => sum + num(cb.closest('li').querySelector('[data-count]')), 0);
-                }
-                return num(cat.querySelector('[data-manual] [data-count]'));
-            };
 
             function refresh() {
-                let assessed = 0, withFindings = 0, total = 0;
+                let withFindings = 0, total = 0;
 
                 cats.forEach((cat) => {
-                    const state = stateOf(cat);
-                    cat.dataset.state = state;
+                    const hasFinding = picked(cat).length > 0;
+                    cat.dataset.state = hasFinding ? 'finding' : 'none';
 
                     cat.querySelectorAll('[data-item]').forEach((cb) => {
                         cb.closest('li').querySelector('[data-stepper]').classList.toggle('opacity-40', !cb.checked);
                     });
 
-                    const anyPicked = cat.querySelector('[data-item]:checked') !== null;
-                    const manual = cat.querySelector('[data-manual]');
-                    const showManual = state === 'finding' && !anyPicked;
-                    manual.classList.toggle('hidden', !showManual);
-                    manual.classList.toggle('flex', showManual);
-
-                    const catTotal = state === 'finding' ? categoryTotal(cat) : 0;
+                    const catTotal = hasFinding ? categoryTotal(cat) : 0;
                     const pill = cat.querySelector('[data-total-pill]');
                     pill.textContent = catTotal + ' temuan';
-                    pill.classList.toggle('hidden', state !== 'finding');
+                    pill.classList.toggle('hidden', !hasFinding);
 
-                    if (state !== 'not_tested') assessed++;
-                    if (state === 'finding') { withFindings++; total += catTotal; }
+                    if (hasFinding) { withFindings++; total += catTotal; }
                 });
 
-                statAssessed.textContent = assessed;
                 statFindings.textContent = withFindings;
                 statTotal.textContent = total;
 
                 if (!editable || !btnContinue) return;
 
-                const ready = assessed >= MIN;
-                btnContinue.disabled = !ready;
-                continueLabel.textContent = ready && withFindings === 0
+                continueLabel.textContent = withFindings === 0
                     ? 'Tutup tiket (tidak ada temuan)'
                     : 'Kirim hasil analisis ke instansi';
-                hint.textContent = !ready
-                    ? 'Nilai minimal ' + MIN + ' kategori (baru ' + assessed + ').'
-                    : (withFindings === 0 ? 'Semua kategori aman, tiket akan ditutup.' : 'Siap dikirim ke instansi.');
+                hint.textContent = withFindings === 0
+                    ? 'Tidak ada temuan, tiket akan ditutup.'
+                    : withFindings + ' kategori ada temuan.';
             }
 
             form.addEventListener('click', (e) => {
@@ -404,37 +349,35 @@
                 const step = e.target.closest('[data-dec], [data-inc]');
                 if (step && editable) {
                     const input = step.parentElement.querySelector('[data-count]');
-                    const next = Math.min(Math.max(num(input) + (step.hasAttribute('data-inc') ? 1 : -1), 1), 999);
-                    input.value = next;
+                    input.value = Math.min(Math.max(num(input) + (step.hasAttribute('data-inc') ? 1 : -1), 1), 999);
 
-                    const cat = step.closest('[data-cat]');
-                    const li = step.closest('li');
-                    const cb = li && li.querySelector('[data-item]');
+                    const cb = step.closest('li').querySelector('[data-item]');
                     if (cb && !cb.checked) cb.checked = true;
-                    if (stateOf(cat) !== 'finding') setState(cat, 'finding');
                     refresh();
                 }
             });
 
             form.addEventListener('change', (e) => {
-                const cat = e.target.closest('[data-cat]');
-                if (!cat) return;
-
-                if (e.target.matches('input[type=radio]') && e.target.value === 'finding') openPanel(cat);
-
-                if (e.target.matches('[data-item]') && e.target.checked && stateOf(cat) !== 'finding') {
-                    setState(cat, 'finding');
-                    openPanel(cat);
-                }
-                refresh();
+                if (e.target.matches('[data-item]')) refresh();
             });
 
             form.addEventListener('input', (e) => {
                 if (e.target.matches('[data-count]')) refresh();
             });
 
+            // Kirim hasil: kategori tanpa centang dianggap aman, minta konfirmasi dulu
+            form.addEventListener('submit', (e) => {
+                const action = e.submitter && e.submitter.value;
+                if (action !== 'continue') return;
+
+                const safe = cats.filter((cat) => picked(cat).length === 0).length;
+                const msg = 'Kirim hasil analisis?\n\n' + safe + ' kategori tanpa centang akan dianggap AMAN.\n'
+                    + 'Setelah dikirim, analisis tidak bisa diubah lagi.';
+                if (!confirm(msg)) e.preventDefault();
+            });
+
             // Buka otomatis kategori yang ada temuannya
-            cats.forEach((cat) => { if (stateOf(cat) === 'finding') openPanel(cat); });
+            cats.forEach((cat) => { if (picked(cat).length > 0) setPanel(cat, true); });
             refresh();
         })();
     </script>
