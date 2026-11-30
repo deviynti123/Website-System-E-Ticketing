@@ -5,7 +5,9 @@
         <p class="text-sm text-slate-500">Atur profil, tampilan, notifikasi, dan keamanan akun Anda.</p>
     </div>
 
-    <div class="mt-6 max-w-3xl space-y-6">
+    {{-- Dua kolom di layar lebar, satu kolom di layar sempit --}}
+    <div class="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
+        <div class="min-w-0 space-y-6">
 
         {{-- Profil --}}
         <section data-aos="fade-up" data-aos-once="true" class="rounded-2xl border border-slate-200 bg-white p-6">
@@ -52,6 +54,9 @@
             </div>
         </section>
 
+        </div>
+
+        <div class="min-w-0 space-y-6">
         {{-- Notifikasi --}}
         <section data-aos="fade-up" data-aos-once="true" class="rounded-2xl border border-slate-200 bg-white p-6">
             <div class="flex items-center justify-between">
@@ -124,6 +129,7 @@
                 </div>
             </form>
         </section>
+        </div>
     </div>
 
     @push('scripts')
