@@ -33,8 +33,24 @@
     <x-sidebar />
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-20">
-            {{-- Tanggal hari ini (disembunyikan di layar kecil) --}}
-            <p class="hidden min-w-0 truncate text-sm text-slate-500 sm:block">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</p>
+            {{-- Sapaan dan peran pengguna (disembunyikan di layar kecil) --}}
+            @php
+                $headerUser = auth()->user();
+                $roleLabel  = match ($headerUser?->role) {
+                    'admin'    => 'Administrator',
+                    'analis'   => 'Analis',
+                    'instansi' => 'Instansi',
+                    default    => null,
+                };
+            @endphp
+            @if ($headerUser)
+                <div class="hidden min-w-0 leading-tight sm:block">
+                    <p class="truncate text-sm font-semibold text-slate-800">Halo, {{ $headerUser->name }}</p>
+                    @if ($roleLabel)
+                        <p class="truncate text-xs text-slate-500">{{ $roleLabel }}</p>
+                    @endif
+                </div>
+            @endif
 
             <div class="ml-auto flex items-center gap-2">
                 {{-- Notifications --}}
