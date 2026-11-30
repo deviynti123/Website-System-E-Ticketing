@@ -88,6 +88,7 @@
 @endphp
 
 <x-layouts.app title="Dashboard">
+    <style>#instBody td { padding-top: 1.25rem; padding-bottom: 1.25rem; }</style>
     {{-- Page header --}}
     <div class="flex items-start justify-between gap-4" data-aos="fade-down">
         <div>
@@ -106,7 +107,7 @@
     @endif
 
     {{-- Stat cards --}}
-    <div class="mt-8 grid grid-cols-2 xl:grid-cols-4 gap-6">
+    <div class="grid grid-cols-2 xl:grid-cols-4" style="margin-top:2rem; gap:1.5rem;">
         @foreach ([
             ['Total Tiket Masuk', $stats['total'],   'bg-blue-50 text-blue-600',     'M7 3h7l5 5v13H7zM14 3v5h5'],
             ['Open',              $stats['open'],    'bg-emerald-50 text-emerald-600','M13 2 4 14h7l-1 8 9-12h-7z'],
@@ -127,7 +128,7 @@
     </div>
 
     {{-- OWASP: satu kartu selebar halaman, bar dibagi dua kolom --}}
-    <section class="mt-8 rounded-xl border border-slate-200 bg-white p-8" data-aos="fade-up">
+    <section class="rounded-xl border border-slate-200 bg-white" style="margin-top:2rem; padding:2rem;" data-aos="fade-up">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
                 <h2 class="font-semibold text-slate-900">Distribusi Kategori OWASP Top 10</h2>
@@ -136,7 +137,7 @@
             <a href="#" class="text-xs font-medium text-blue-600 hover:underline">Lihat OWASP Matrix &rarr;</a>
         </div>
 
-        <ul class="mt-8" style="list-style:none; margin-bottom:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); column-gap:3.5rem; row-gap:2rem;">
+        <ul style="margin-top:2rem; list-style:none; margin-bottom:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); column-gap:3.5rem; row-gap:2rem;">
             @foreach ($owasp as [$name, $count, $color])
                 <li>
                     <div class="flex items-center justify-between gap-3 text-xs">
@@ -155,10 +156,10 @@
     </section>
 
     {{-- Tiga donut chart sejajar: Uji Penetrasi | Tanggap Insiden | Status Insiden --}}
-    <div class="mt-8" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1.5rem; align-items:stretch;">
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1.5rem; align-items:stretch; margin-top:2rem;">
 
         {{-- 1. Instansi pengguna Uji Penetrasi --}}
-        <section class="rounded-xl border border-slate-200 bg-white p-7" style="display:flex; flex-direction:column; min-width:0;" data-aos="fade-up">
+        <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up">
             <h2 class="font-semibold text-slate-900">Layanan Uji Penetrasi</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
@@ -168,7 +169,7 @@
         </section>
 
         {{-- 2. Instansi pengguna Tanggap Insiden --}}
-        <section class="rounded-xl border border-slate-200 bg-white p-7" style="display:flex; flex-direction:column; min-width:0;" data-aos="fade-up" data-aos-delay="100">
+        <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up" data-aos-delay="100">
             <h2 class="font-semibold text-slate-900">Layanan Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
@@ -178,7 +179,7 @@
         </section>
 
         {{-- 3. Status Tanggap Insiden: Ransomware vs Defacement --}}
-        <section class="rounded-xl border border-slate-200 bg-white p-7" style="display:flex; flex-direction:column; min-width:0;" data-aos="fade-up" data-aos-delay="200">
+        <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up" data-aos-delay="200">
             <h2 class="font-semibold text-slate-900">Status Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Perbandingan jenis insiden yang ditangani.</p>
 
@@ -192,8 +193,8 @@
     </div>
 
     {{-- Instansi, layanan, dan temuannya --}}
-    <section class="mt-8 rounded-xl border border-slate-200 bg-white" data-aos="fade-up">
-        <div class="flex flex-wrap items-center justify-between gap-3 p-7">
+    <section class="rounded-xl border border-slate-200 bg-white" style="margin-top:2rem;" data-aos="fade-up">
+        <div class="flex flex-wrap items-center justify-between gap-3" style="padding:1.75rem;">
             <div>
                 <h2 class="font-semibold text-slate-900">Instansi &amp; Temuan</h2>
                 <p class="mt-1 text-xs text-slate-500">Layanan yang digunakan tiap instansi beserta temuannya.</p>
@@ -241,18 +242,18 @@
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
                         @endphp
                         <tr data-service="{{ $svcKey }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
-                            <td class="whitespace-nowrap px-6 py-5 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
+                            <td class="whitespace-nowrap px-6 py-4 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
 
-                            <td class="min-w-[15rem] px-3 py-5 align-middle">
+                            <td class="min-w-[15rem] px-3 py-4 align-middle">
                                 <p class="font-semibold leading-snug text-slate-900">{{ $ticket['institution'] ?? '' }}</p>
                                 <p class="mt-0.5 text-xs leading-snug text-slate-500">{{ $ticket['target'] ?? '' }}</p>
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-5 text-center align-middle">
+                            <td class="whitespace-nowrap px-3 py-4 text-center align-middle">
                                 <span class="inline-flex min-w-[8rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $svcClass }}">{{ $svcLabel }}</span>
                             </td>
 
-                            <td class="min-w-[16rem] px-3 py-5 align-middle">
+                            <td class="min-w-[16rem] px-3 py-4 align-middle">
                                 <div class="flex flex-wrap gap-1.5">
                                     @if ($svcKey === 'pentest' && count($found))
                                         @foreach ($visibleFound as $code => $n)
@@ -275,9 +276,9 @@
                                 </div>
                             </td>
 
-                            <td class="whitespace-nowrap px-3 py-5 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
+                            <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
 
-                            <td class="whitespace-nowrap px-6 py-5 text-center align-middle">
+                            <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
                                 <a href="{{ $ticket['url'] ?? '#' }}" style="width:6rem"
                                    class="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Lihat</a>
                             </td>
