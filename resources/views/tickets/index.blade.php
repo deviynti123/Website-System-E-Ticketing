@@ -63,7 +63,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 p-6">
             <h2 class="font-semibold text-slate-900">Daftar Tiket Pengajuan</h2>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3" style="margin-left:auto;">
                 {{-- Pencarian --}}
                 <div class="relative">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -72,7 +72,7 @@
                 </div>
 
                 {{-- Filter temuan --}}
-                <select id="filterFinding" aria-label="Filter temuan"
+                <select id="filterFinding" aria-label="Filter temuan" style="width:15rem; max-width:100%;"
                         class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="all">Semua Temuan</option>
                     @foreach ($findingOptions as $group => $options)
