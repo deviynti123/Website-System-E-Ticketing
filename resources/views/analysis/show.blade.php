@@ -131,8 +131,18 @@
                     </div>
                 @endif
 
+                @unless ($editable)
+                    <div class="mx-5 mt-5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                        <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                        <span>
+                            Form terkunci, belum bisa diisi.
+                            {{ $waiting[$stage] ?? 'Analisis tidak dapat diubah pada tahap ini.' }}
+                        </span>
+                    </div>
+                @endunless
+
                 {{-- Kategori OWASP --}}
-                <div class="space-y-3 p-5">
+                <div class="space-y-3 p-5 {{ $editable ? '' : 'opacity-60' }}">
                     @foreach ($categories as $c)
                         @php
                             $code       = $c['code'];
