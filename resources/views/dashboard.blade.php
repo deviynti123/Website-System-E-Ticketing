@@ -8,7 +8,7 @@
         'ongoing' => collect($tickets)->where('status', 'ongoing')->count(),
         'closed'  => collect($tickets)->where('status', 'closed')->count(),
     ];
-    $palette = ['bg-rose-500', 'bg-amber-500', 'bg-indigo-500', 'bg-blue-500', 'bg-blue-400', 'bg-sky-400', 'bg-red-400', 'bg-slate-400'];
+    $palette = ['bg-blue-500'];   // satu warna: panjang bar sudah cukup menunjukkan urutan
     $defaultOwasp = [
         ['A01: Broken Access Control', 38],
         ['A03: Injection (SQLi / XSS / Command)', 29],
@@ -20,6 +20,8 @@
         ['A09: Security Logging & Monitoring Failures', 5],
     ];
 
+    $owaspProvided = isset($owasp);
+
     // Accept either [name, count, color?] rows or ['name' => .., 'count' => .., 'color' => ..] rows.
     $owasp = collect($owasp ?? [])
         ->map(fn ($row) => array_values((array) $row))
@@ -28,11 +30,12 @@
         ->map(fn ($row, $i) => [$row[0], (int) $row[1], $row[2] ?? $palette[$i % count($palette)]])
         ->all();
 
-    if (empty($owasp)) {
+    // Data contoh hanya untuk halaman yang dirender tanpa controller; data kosong dari database tidak diganti angka palsu.
+    if (empty($owasp) && ! $owaspProvided) {
         $owasp = collect($defaultOwasp)->map(fn ($row, $i) => [$row[0], $row[1], $palette[$i % count($palette)]])->all();
     }
 
-    $maxOwasp = max(array_column($owasp, 1)) ?: 1;
+    $maxOwasp = $owasp ? (max(array_column($owasp, 1)) ?: 1) : 1;
 
     $incident = $incident ?? ['ransomware' => 0, 'defacement' => 0];
 
@@ -133,9 +136,11 @@
                 <h2 class="font-semibold text-slate-900">Distribusi Kategori OWASP Top 10</h2>
                 <p class="mt-1 text-xs text-slate-500">Akumulasi klasifikasi kerentanan terdeteksi pada seluruh pengujian aplikasi pemerintah.</p>
             </div>
-            <a href="#" class="text-xs font-medium text-blue-600 hover:underline">Lihat OWASP Matrix &rarr;</a>
         </div>
 
+        @if (empty($owasp))
+            <p class="mt-6 rounded-lg bg-slate-50 py-8 text-center text-sm text-slate-400">Belum ada temuan kerentanan.</p>
+        @else
         <ul class="mt-6" style="list-style:none; margin-bottom:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); column-gap:3rem; row-gap:1.4rem;">
             @foreach ($owasp as [$name, $count, $color])
                 <li>
@@ -152,6 +157,7 @@
                 </li>
             @endforeach
         </ul>
+        @endif
     </section>
 
     {{-- Tiga donut chart sejajar: Uji Penetrasi | Tanggap Insiden | Status Insiden --}}
