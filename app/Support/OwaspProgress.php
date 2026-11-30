@@ -30,16 +30,25 @@ class OwaspProgress
      */
     public static function forTicket(string|Ticket $ticket): array
     {
-        $ticket   = $ticket instanceof Ticket ? $ticket : Ticket::byCode($ticket)->firstOrFail();
-        $isFinding = $f !== null && $f->assessment === 'finding';
+        $ticket = $ticket instanceof Ticket ? $ticket : Ticket::byCode($ticket)->firstOrFail();
+        $ticket->loadMissing('findings.items');
+
+        $findings = $ticket->findings->keyBy('owasp_code');
 
         $rows = self::categories()->map(function ($c) use ($findings) {
-            $f = $findings->get($c['code']);
+            $f         = $findings->get($c['code']);
+            $isFinding = $f !== null && $f->assessment === 'finding';
 
             return $c + [
-              'has_finding' => $isFinding,
-              'count'       => $isFinding ? (int) $f->count : 0,
-              'status'      => $f?->status ?? 'close',
+                'has_finding' => $isFinding,
+                'count'       => $isFinding ? (int) $f->count : 0,
+                'status'      => $f?->status ?? 'close',
+                'items'       => $isFinding ? $f->items->map(fn ($i) => [
+                    'id'     => $i->id,
+                    'label'  => $i->label,
+                    'count'  => (int) $i->count,
+                    'status' => $i->status,
+                ])->all() : [],
             ];
         });
 

@@ -36,6 +36,23 @@ class TicketFinding extends Model
         return $this->hasMany(TicketFindingItem::class, 'ticket_finding_id');
     }
 
+    /**
+     * Status kategori dihitung dari status temuan di dalamnya:
+     * semua close = close, sebagian close = partially_open, belum ada yang close = open.
+     */
+    public function statusFromItems(): string
+    {
+        $total  = $this->items->count();
+        $closed = $this->items->where('status', TicketFindingItem::STATUS_CLOSE)->count();
+
+        return match (true) {
+            $total === 0       => $this->status,
+            $closed === 0      => self::STATUS_OPEN,
+            $closed === $total => self::STATUS_CLOSE,
+            default            => self::STATUS_PARTIALLY_OPEN,
+        };
+    }
+
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

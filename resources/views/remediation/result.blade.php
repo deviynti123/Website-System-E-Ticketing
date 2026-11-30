@@ -89,8 +89,11 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($rows as $r)
-                                @php $on = $r['has_finding']; @endphp
-                                <tr class="{{ $on ? 'bg-blue-50/70' : '' }}">
+                                @php
+                                    $on       = $r['has_finding'];
+                                    $hasItems = $on && count($r['items']) > 0;
+                                @endphp
+                                <tr data-category class="{{ $on ? 'bg-blue-50/70' : '' }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
                                             <span class="rounded px-2 py-0.5 text-xs font-semibold {{ $on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $r['code'] }}</span>
@@ -101,7 +104,10 @@
                                         </div>
                                     </td>
                                     <td class="px-5 py-3 text-center">
-                                        @if ($on)
+                                        @if ($hasItems)
+                                            {{-- Status kategori dihitung dari status temuan di bawahnya --}}
+                                            <span data-category-badge class="{{ $base }} {{ $tone[$r['status']] }}">{{ $labels[$r['status']] }}</span>
+                                        @elseif ($on)
                                             <select name="status[{{ $r['code'] }}]" data-status-select
                                                     class="{{ $base }} {{ $tone[$r['status']] }} cursor-pointer appearance-none text-center">
                                                 @foreach ($labels as $val => $text)
@@ -113,6 +119,25 @@
                                         @endif
                                     </td>
                                 </tr>
+
+                                @if ($hasItems)
+                                    @foreach ($r['items'] as $item)
+                                        <tr data-item-row class="bg-white">
+                                            <td class="py-2 pl-16 pr-5 text-sm text-slate-600">
+                                                {{ $item['label'] }}
+                                                <span class="text-xs text-slate-400">({{ $item['count'] }})</span>
+                                            </td>
+                                            <td class="px-5 py-2 text-center">
+                                                <select name="item_status[{{ $item['id'] }}]" data-status-select data-item-select
+                                                        class="{{ $base }} {{ $tone[$item['status']] }} cursor-pointer appearance-none text-center">
+                                                    @foreach (['open' => 'open', 'close' => 'close'] as $val => $text)
+                                                        <option value="{{ $val }}" @selected($item['status'] === $val)>{{ $text }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                @endif
                             @endforeach
                         </tbody>
                     </table>
@@ -138,10 +163,36 @@
     @push('scripts')
     <script>
         (() => {
-            const base = @js($base . ' cursor-pointer appearance-none text-center');
-            const tone = @js($tone);
+            const base   = @js($base . ' cursor-pointer appearance-none text-center');
+            const badge  = @js($base);
+            const tone   = @js($tone);
+            const labels = @js($labels);
+
+            // Status kategori dihitung dari temuan di bawahnya: semua close, sebagian close, atau belum ada
+            function updateCategory(category) {
+                const target = category.querySelector('[data-category-badge]');
+                if (!target) return;
+
+                const selects = [];
+                for (let row = category.nextElementSibling; row && row.hasAttribute('data-item-row'); row = row.nextElementSibling) {
+                    selects.push(row.querySelector('[data-item-select]'));
+                }
+                const closed = selects.filter((s) => s.value === 'close').length;
+                const status = closed === 0 ? 'open' : (closed === selects.length ? 'close' : 'partially_open');
+
+                target.className = badge + ' ' + tone[status];
+                target.textContent = labels[status];
+            }
+
             document.querySelectorAll('[data-status-select]').forEach((s) => {
-                s.addEventListener('change', () => { s.className = base + ' ' + tone[s.value]; });
+                s.addEventListener('change', () => {
+                    s.className = base + ' ' + tone[s.value];
+                    if (s.hasAttribute('data-item-select')) {
+                        let row = s.closest('tr');
+                        while (row && !row.hasAttribute('data-category')) row = row.previousElementSibling;
+                        if (row) updateCategory(row);
+                    }
+                });
             });
         })();
     </script>

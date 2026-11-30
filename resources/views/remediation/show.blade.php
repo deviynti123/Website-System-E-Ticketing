@@ -1,407 +1,182 @@
-<x-layouts.app title="Analisis Kerentanan">
+<x-layouts.app title="Form Perbaikan">
     @php
-        $id      = $ticketId ?? data_get($ticket, 'id');
-        $agency  = data_get($ticket, 'institution', '-');
-        $target  = data_get($ticket, 'target', '');
-        $team    = data_get($ticket, 'team', data_get($ticket, 'analyst', '-'));
-        $status  = ['open' => 'Open', 'ongoing' => 'On Going', 'closed' => 'Closed'][data_get($ticket, 'status')] ?? 'On Going';
-        $statusClass = ['Open' => 'bg-emerald-100 text-emerald-700', 'On Going' => 'bg-amber-100 text-amber-700', 'Closed' => 'bg-red-100 text-red-600'][$status];
-        $total   = count($categories);
-        $editable = in_array($stage, ['assigned', 'analysis'], true);
-        $hasOld  = old('findings') !== null;
-
-        // Penjelasan untuk tahap yang bukan giliran analis
-        $waiting = [
-            'submitted'    => 'Tiket belum dijadwalkan. Analisis bisa dikirim setelah admin menugaskan tim.',
-            'remediation'  => 'Hasil analisis sudah dikirim. Menunggu instansi mengunggah perbaikan.',
-            'verification' => 'Perbaikan sudah diunggah. Menunggu verifikasi analis.',
-            'closed'       => 'Tiket ini sudah selesai.',
-        ];
+        $rows        = $progress['rows'];
+        $withFinding = $rows->where('has_finding', true);
+        $selected    = $withFinding->count();
+        $findings    = $withFinding->sum('count');
     @endphp
 
     <div class="mx-auto max-w-4xl px-4 py-8">
-
-        {{-- Breadcrumb + title --}}
         <nav class="text-sm text-slate-400">
-            {{ $serviceLabel }} <span class="mx-1">&rsaquo;</span>
-            <span class="text-slate-700">Analisis Kerentanan</span>
+            Uji Penetrasi <span class="mx-1">›</span>
+            <span class="text-slate-700">Perbaikan Kerentanan</span>
         </nav>
 
         <div class="mt-2 flex items-start justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500">Nilai tiap kategori OWASP Top 10: belum diuji, aman, atau ada temuan.</p>
+                <h1 class="text-2xl font-bold text-slate-900">Perbaikan Kerentanan</h1>
+                <p class="text-sm text-slate-500">Unggah dokumen perbaikan atas temuan kerentanan yang teridentifikasi.</p>
             </div>
             <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
 
-        @if (! $id)
-            <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-                Pilih tiket terlebih dahulu dari daftar tiket di Dashboard.
+        @include('remediation._summary')
+
+        {{-- Requirement notice --}}
+        @if ($progress['passed'])
+            <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori terpenuhi sudah tercapai
+                ({{ $progress['fulfilled'] }} dari {{ $rows->count() }}).
             </div>
         @else
+            <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori OWASP terpenuhi belum tercapai
+                (saat ini <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }}).
+                Unggah dokumen perbaikan untuk diverifikasi.
+            </div>
+        @endif
 
-            {{-- Posisi tiket saat ini --}}
-            <x-ticket-progress :stage="$stage" class="mt-5" />
-
-            {{-- Langkah berikutnya --}}
-            @if ($editable)
-                <div class="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                    <span class="font-semibold">Langkah Anda:</span>
-                    nilai minimal {{ $minAssessed }} kategori, lalu kirim hasilnya. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
-                </div>
-            @else
-                <div class="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-                    {{ $waiting[$stage] ?? 'Analisis tidak dapat diubah pada tahap ini.' }}
-                </div>
-            @endif
-
-            {{-- Ticket summary --}}
-            @if ($ticket)
-                <div class="mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
-                    <div class="grid flex-1 grid-cols-3 gap-4">
-                        <div>
-                            <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>
-                            <div class="font-semibold text-blue-600">{{ $id }}</div>
-                        </div>
-                        <div>
-                            <div class="text-[11px] uppercase text-slate-400">Instansi &amp; Target</div>
-                            <div class="font-semibold text-slate-800">{{ $agency }}</div>
-                            @if ($target)
-                                <div class="text-xs text-slate-500">{{ $target }}</div>
-                            @endif
-                        </div>
-                        <div>
-                            <div class="text-[11px] uppercase text-slate-400">Tim Bertugas</div>
-                            <div class="font-semibold text-slate-800">{{ $team }}</div>
-                        </div>
-                    </div>
-                    <span class="rounded-full px-3 py-1 text-xs font-medium {{ $statusClass }}">{{ $status }}</span>
-                </div>
-            @endif
-
-            {{-- Ringkasan (diperbarui langsung oleh skrip di bawah) --}}
-            <div class="mt-4 grid grid-cols-3 gap-4">
-                <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                    <div class="text-sm text-slate-500">Kategori dinilai</div>
-                    <div class="mt-1">
-                        <span id="stat-assessed" class="text-3xl font-bold">0</span>
-                        <span class="text-sm text-slate-400">dari {{ $total }} (minimal {{ $minAssessed }})</span>
-                    </div>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                    <div class="text-sm text-slate-500">Kategori ada temuan</div>
-                    <div class="mt-1">
-                        <span id="stat-findings" class="text-3xl font-bold">0</span>
-                        <span class="text-sm text-slate-400">kategori</span>
-                    </div>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                    <div class="text-sm text-slate-500">Total temuan</div>
-                    <div class="mt-1">
-                        <span id="stat-total" class="text-3xl font-bold text-red-600">0</span>
-                        <span class="text-sm text-slate-400">kerentanan aktif</span>
-                    </div>
+        {{-- Stats --}}
+        <div class="mt-4 grid grid-cols-2 gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <div class="text-sm text-slate-500">Kategori OWASP terpilih</div>
+                <div class="mt-1">
+                    <span class="text-3xl font-bold">{{ $selected }}</span>
+                    <span class="text-sm text-slate-400">dari {{ $rows->count() }}</span>
                 </div>
             </div>
-
-            {{-- Form --}}
-            <form id="analysis-form" method="POST" action="{{ route('analysis.update', $id) }}"
-                  class="mt-4 rounded-2xl border border-slate-200 bg-white"
-                  data-min="{{ $minAssessed }}" data-editable="{{ $editable ? '1' : '0' }}">
-                @csrf
-                @method('PUT')
-
-                <div class="border-b border-slate-100 p-5">
-                    <h2 class="font-semibold text-slate-900">Penilaian kerentanan (OWASP Top 10)</h2>
-                    <p class="text-sm text-slate-500">
-                        Klik sebuah kategori untuk membuka subkategorinya. Pilih "Ada temuan" lalu centang jenis temuan yang ditemukan.
-                    </p>
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <div class="text-sm text-slate-500">Total temuan</div>
+                <div class="mt-1">
+                    <span class="text-3xl font-bold text-red-600">{{ $findings }}</span>
+                    <span class="text-sm text-slate-400">kerentanan aktif</span>
                 </div>
+            </div>
+        </div>
 
-                @if (session('status'))
-                    <div class="mx-5 mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
-                @endif
+        <form method="POST" action="{{ route('remediation.store', $ticketId) }}" enctype="multipart/form-data"
+              class="mt-4 rounded-2xl border border-slate-200 bg-white">
+            @csrf
 
-                @if ($errors->any())
-                    <div class="mx-5 mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                        @foreach ($errors->all() as $e)
-                            <div>{{ $e }}</div>
+            <div class="border-b border-slate-100 p-5">
+                <h2 class="font-semibold text-slate-900">Dokumen perbaikan</h2>
+                <p class="text-sm text-slate-500">Lampirkan laporan perbaikan untuk kategori yang memiliki temuan.</p>
+
+                @if ($withFinding->isNotEmpty())
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach ($withFinding as $r)
+                            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+                                {{ $r['code'] }} · {{ $r['count'] }} temuan
+                            </span>
                         @endforeach
                     </div>
                 @endif
+            </div>
 
-                {{-- Kategori OWASP --}}
-                <div class="space-y-3 p-5">
-                    @foreach ($categories as $c)
-                        @php
-                            $code       = $c['code'];
-                            $sv         = $saved[$code] ?? null;
-                            $state      = $hasOld ? old("findings.$code.state", 'not_tested') : ($sv['state'] ?? 'not_tested');
-                            $subItems   = $catalog[$code] ?? [];
-                            $savedItems = $sv['items'] ?? [];
-                            $manual     = $hasOld
-                                ? (int) old("findings.$code.count", 1)
-                                : (int) (empty($savedItems) ? ($sv['count'] ?? 1) : 1);
-                            $manual     = max($manual, 1);
-                        @endphp
-
-                        <div data-cat data-state="{{ $state }}"
-                             class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40 data-[state=safe]:border-emerald-200 data-[state=safe]:bg-emerald-50/40">
-
-                            <div class="flex flex-wrap items-center gap-3 px-4 py-3">
-                                <button type="button" data-toggle aria-expanded="false"
-                                        class="flex min-w-0 flex-1 items-center gap-3 text-left">
-                                    <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
-                                    <span class="truncate text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
-                                    <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
-                                    <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-                                </button>
-
-                                {{-- Tiga pilihan penilaian --}}
-                                <div class="flex shrink-0 rounded-lg bg-slate-100 p-1 text-xs font-medium">
-                                    @foreach (['not_tested' => ['Belum diuji', 'peer-checked:bg-white peer-checked:text-slate-900 peer-checked:shadow-sm'],
-                                               'safe'       => ['Aman',        'peer-checked:bg-emerald-100 peer-checked:text-emerald-700'],
-                                               'finding'    => ['Ada temuan',  'peer-checked:bg-red-100 peer-checked:text-red-700']] as $val => [$text, $cls])
-                                        <label class="cursor-pointer">
-                                            <input type="radio" class="peer sr-only" name="findings[{{ $code }}][state]" value="{{ $val }}"
-                                                   @checked($state === $val) @disabled(! $editable)>
-                                            <span class="block rounded-md px-3 py-1.5 text-slate-500 {{ $cls }}">{{ $text }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            {{-- Subkategori --}}
-                            <div data-panel class="hidden border-t border-slate-100 px-4 py-4">
-                                <p class="text-xs text-slate-500">
-                                    Pilih jenis kerentanan yang ditemukan. Jumlah temuan kategori dihitung dari subkategori yang dipilih.
-                                </p>
-
-                                <ul class="mt-3 space-y-2">
-                                    @foreach ($subItems as $key => $label)
-                                        @php
-                                            $sel = $hasOld ? (bool) old("findings.$code.items.$key.selected") : isset($savedItems[$key]);
-                                            $cnt = $hasOld ? (int) old("findings.$code.items.$key.count", 1) : (int) ($savedItems[$key]['count'] ?? 1);
-                                            $cnt = max($cnt, 1);
-                                        @endphp
-                                        <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                                            <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
-                                                <input type="checkbox" data-item
-                                                       name="findings[{{ $code }}][items][{{ $key }}][selected]" value="1"
-                                                       class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600"
-                                                       @checked($sel) @disabled(! $editable)>
-                                                <span class="truncate">{{ $label }}</span>
-                                                @if (str_starts_with($key, 'CWE-'))
-                                                    <span class="shrink-0 text-[11px] text-slate-400">{{ $key }}</span>
-                                                @endif
-                                            </label>
-                                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $sel ? '' : 'opacity-40' }}">
-                                                <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
-                                                <input type="number" data-count min="1" max="999" value="{{ $cnt }}"
-                                                       name="findings[{{ $code }}][items][{{ $key }}][count]"
-                                                       class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                                <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
-                                            </div>
-                                        </li>
-                                    @endforeach
-
-                                    {{-- Lainnya --}}
-                                    @php
-                                        $otherSaved = $savedItems['OTHER'] ?? null;
-                                        $otherSel   = $hasOld ? (bool) old("findings.$code.items.OTHER.selected") : $otherSaved !== null;
-                                        $otherCnt   = max($hasOld ? (int) old("findings.$code.items.OTHER.count", 1) : (int) ($otherSaved['count'] ?? 1), 1);
-                                        $otherLabel = $hasOld ? old("findings.$code.items.OTHER.label", '') : ($otherSaved['label'] ?? '');
-                                        if ($otherLabel === 'Lainnya') { $otherLabel = ''; }
-                                    @endphp
-                                    <li class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2">
-                                        <label class="flex min-w-0 flex-1 items-center gap-2.5 text-sm text-slate-700">
-                                            <input type="checkbox" data-item
-                                                   name="findings[{{ $code }}][items][OTHER][selected]" value="1"
-                                                   class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600"
-                                                   @checked($otherSel) @disabled(! $editable)>
-                                            <input type="text" maxlength="150" placeholder="Lainnya (tulis jenis temuan)"
-                                                   name="findings[{{ $code }}][items][OTHER][label]" value="{{ $otherLabel }}"
-                                                   class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm" @disabled(! $editable)>
-                                        </label>
-                                        <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $otherSel ? '' : 'opacity-40' }}">
-                                            <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
-                                            <input type="number" data-count min="1" max="999" value="{{ $otherCnt }}"
-                                                   name="findings[{{ $code }}][items][OTHER][count]"
-                                                   class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                            <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
-                                        </div>
-                                    </li>
-                                </ul>
-
-                                {{-- Jumlah manual, dipakai kalau tidak ada subkategori yang dipilih --}}
-                                <div data-manual class="mt-4 hidden items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200">
-                                    <span class="text-sm text-slate-600">Jumlah temuan (tanpa rincian subkategori)</span>
-                                    <div data-stepper class="flex items-center rounded-lg border border-slate-200 bg-white">
-                                        <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
-                                        <input type="number" data-count min="1" max="999" value="{{ $manual }}"
-                                               name="findings[{{ $code }}][count]"
-                                               class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                        <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
+            @if ($errors->any())
+                <div class="mx-5 mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    @foreach ($errors->all() as $e) <div>{{ $e }}</div> @endforeach
                 </div>
+            @endif
 
-                {{-- Aksi --}}
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-5">
-                    <div class="flex gap-2">
-                        <a href="{{ route('dashboard') }}"
-                           class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Kembali</a>
-                        @if ($editable)
-                            <button name="action" value="draft"
-                                    class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Simpan Draf</button>
-                        @endif
+            <div class="p-5">
+                <label for="report" id="dropzone"
+                       class="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition">
+                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-white shadow-sm">
+                        <svg class="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 0 1-.9-7.9A5 5 0 0 1 16 7a4.5 4.5 0 0 1 1 8.9M12 12v8m0-8-3 3m3-3 3 3"/>
+                        </svg>
+                    </span>
+                    <span class="mt-4 text-sm font-semibold text-slate-800">
+                        Tarik &amp; lepas berkas di sini, atau <span class="text-blue-600">pilih file</span>
+                    </span>
+                    <span class="mt-1 text-xs text-slate-400">Format PDF, DOCX resmi bertandatangan digital BSrE (Maks. 10 MB)</span>
+                    <input id="report" type="file" name="report" accept=".pdf,.docx" class="sr-only">
+                </label>
+
+                <p id="file-error" class="mt-3 hidden rounded-lg bg-red-50 p-3 text-sm text-red-700"></p>
+
+                <div id="file-info" class="mt-3 hidden items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div>
+                        <p data-name class="text-sm font-medium text-slate-800"></p>
+                        <p data-size class="font-mono text-[11px] text-slate-400"></p>
                     </div>
-
-                    @if ($editable)
-                        <div class="flex items-center gap-3">
-                            <span id="continue-hint" class="text-xs text-slate-500"></span>
-                            <button id="btn-continue" name="action" value="continue"
-                                    class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">
-                                <span id="continue-label">Kirim hasil analisis ke instansi</span>
-                            </button>
-                        </div>
-                    @endif
+                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">Siap diunggah</span>
                 </div>
-            </form>
 
-        @endif
+                @if ($report)
+                    <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                        <p class="text-[11px] uppercase text-slate-400">Dokumen terakhir terkirim</p>
+                        <p class="text-sm font-medium text-slate-800">{{ $report['name'] }}</p>
+                        <p class="font-mono text-[11px] text-slate-400">
+                            {{ number_format($report['size'] / 1048576, 1) }} MB · SHA-256 {{ substr($report['sha256'], 0, 16) }}…
+                        </p>
+                    </div>
+                @endif
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 p-5">
+                <a href="{{ route('analysis.show', $ticketId) }}"
+                   class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Batal</a>
+                <button id="submit-btn" type="submit" disabled
+                        class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    Kirim Dokumen Perbaikan
+                </button>
+            </div>
+        </form>
     </div>
 
     @push('scripts')
     <script>
         (() => {
-            const form = document.getElementById('analysis-form');
-            if (!form) return;
+            const input  = document.getElementById('report');
+            const zone   = document.getElementById('dropzone');
+            const info   = document.getElementById('file-info');
+            const err    = document.getElementById('file-error');
+            const submit = document.getElementById('submit-btn');
+            if (!input) return;
 
-            const MIN = parseInt(form.dataset.min, 10) || 5;
-            const editable = form.dataset.editable === '1';
-            const cats = [...form.querySelectorAll('[data-cat]')];
-            const statAssessed = document.getElementById('stat-assessed');
-            const statFindings = document.getElementById('stat-findings');
-            const statTotal = document.getElementById('stat-total');
-            const btnContinue = document.getElementById('btn-continue');
-            const continueLabel = document.getElementById('continue-label');
-            const hint = document.getElementById('continue-hint');
+            const MAX = 10 * 1024 * 1024;
+            const fmt = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
 
-            const num = (el) => Math.max(parseInt(el && el.value, 10) || 0, 0);
-            const stateOf = (cat) => {
-                const r = cat.querySelector('input[type=radio]:checked');
-                return r ? r.value : 'not_tested';
-            };
-            const setState = (cat, state) => {
-                const r = cat.querySelector('input[type=radio][value="' + state + '"]');
-                if (r) r.checked = true;
-            };
-            const openPanel = (cat) => {
-                cat.querySelector('[data-panel]').classList.remove('hidden');
-                cat.querySelector('[data-toggle]').setAttribute('aria-expanded', 'true');
-                cat.querySelector('[data-chev]').classList.add('rotate-180');
-            };
-            const categoryTotal = (cat) => {
-                const picked = [...cat.querySelectorAll('[data-item]:checked')];
-                if (picked.length) {
-                    return picked.reduce((sum, cb) => sum + num(cb.closest('li').querySelector('[data-count]')), 0);
-                }
-                return num(cat.querySelector('[data-manual] [data-count]'));
-            };
-
-            function refresh() {
-                let assessed = 0, withFindings = 0, total = 0;
-
-                cats.forEach((cat) => {
-                    const state = stateOf(cat);
-                    cat.dataset.state = state;
-
-                    cat.querySelectorAll('[data-item]').forEach((cb) => {
-                        cb.closest('li').querySelector('[data-stepper]').classList.toggle('opacity-40', !cb.checked);
-                    });
-
-                    const anyPicked = cat.querySelector('[data-item]:checked') !== null;
-                    const manual = cat.querySelector('[data-manual]');
-                    const showManual = state === 'finding' && !anyPicked;
-                    manual.classList.toggle('hidden', !showManual);
-                    manual.classList.toggle('flex', showManual);
-
-                    const catTotal = state === 'finding' ? categoryTotal(cat) : 0;
-                    const pill = cat.querySelector('[data-total-pill]');
-                    pill.textContent = catTotal + ' temuan';
-                    pill.classList.toggle('hidden', state !== 'finding');
-
-                    if (state !== 'not_tested') assessed++;
-                    if (state === 'finding') { withFindings++; total += catTotal; }
-                });
-
-                statAssessed.textContent = assessed;
-                statFindings.textContent = withFindings;
-                statTotal.textContent = total;
-
-                if (!editable || !btnContinue) return;
-
-                const ready = assessed >= MIN;
-                btnContinue.disabled = !ready;
-                continueLabel.textContent = ready && withFindings === 0
-                    ? 'Tutup tiket (tidak ada temuan)'
-                    : 'Kirim hasil analisis ke instansi';
-                hint.textContent = !ready
-                    ? 'Nilai minimal ' + MIN + ' kategori (baru ' + assessed + ').'
-                    : (withFindings === 0 ? 'Semua kategori aman, tiket akan ditutup.' : 'Siap dikirim ke instansi.');
+            function showError(msg) {
+                err.textContent = msg;
+                err.classList.remove('hidden');
+                input.value = '';
             }
 
-            form.addEventListener('click', (e) => {
-                const toggle = e.target.closest('[data-toggle]');
-                if (toggle) {
-                    const cat = toggle.closest('[data-cat]');
-                    const panel = cat.querySelector('[data-panel]');
-                    const open = panel.classList.toggle('hidden') === false;
-                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    cat.querySelector('[data-chev]').classList.toggle('rotate-180', open);
-                    return;
-                }
+            function check() {
+                const f = input.files[0];
+                err.classList.add('hidden');
+                info.classList.add('hidden');
+                info.classList.remove('flex');
+                submit.disabled = true;
+                if (!f) return;
+                if (!/\.(pdf|docx)$/i.test(f.name)) return showError('Format file harus PDF atau DOCX.');
+                if (f.size > MAX) return showError('Ukuran file maksimal 10 MB.');
+                info.querySelector('[data-name]').textContent = f.name;
+                info.querySelector('[data-size]').textContent = fmt(f.size);
+                info.classList.remove('hidden');
+                info.classList.add('flex');
+                submit.disabled = false;
+            }
 
-                const step = e.target.closest('[data-dec], [data-inc]');
-                if (step && editable) {
-                    const input = step.parentElement.querySelector('[data-count]');
-                    const next = Math.min(Math.max(num(input) + (step.hasAttribute('data-inc') ? 1 : -1), 1), 999);
-                    input.value = next;
+            input.addEventListener('change', check);
 
-                    const cat = step.closest('[data-cat]');
-                    const li = step.closest('li');
-                    const cb = li && li.querySelector('[data-item]');
-                    if (cb && !cb.checked) cb.checked = true;
-                    if (stateOf(cat) !== 'finding') setState(cat, 'finding');
-                    refresh();
+            ['dragenter', 'dragover'].forEach((ev) => zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.add('border-blue-400', 'bg-blue-50');
+            }));
+            ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.remove('border-blue-400', 'bg-blue-50');
+            }));
+            zone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    check();
                 }
             });
-
-            form.addEventListener('change', (e) => {
-                const cat = e.target.closest('[data-cat]');
-                if (!cat) return;
-
-                if (e.target.matches('input[type=radio]') && e.target.value === 'finding') openPanel(cat);
-
-                if (e.target.matches('[data-item]') && e.target.checked && stateOf(cat) !== 'finding') {
-                    setState(cat, 'finding');
-                    openPanel(cat);
-                }
-                refresh();
-            });
-
-            form.addEventListener('input', (e) => {
-                if (e.target.matches('[data-count]')) refresh();
-            });
-
-            // Buka otomatis kategori yang ada temuannya
-            cats.forEach((cat) => { if (stateOf(cat) === 'finding') openPanel(cat); });
-            refresh();
         })();
     </script>
     @endpush

@@ -93,12 +93,20 @@ class RemediationController extends Controller
         $model = $this->findModel($ticket);
 
         $validated = $request->validate([
-            'status'   => ['nullable', 'array'],
-            'status.*' => ['in:open,partially_open,close'],
+            'status'        => ['nullable', 'array'],
+            'status.*'      => ['in:open,partially_open,close'],
+            'item_status'   => ['nullable', 'array'],
+            'item_status.*' => ['in:open,close'],
         ]);
 
         try {
-            $result = $workflow->verify($model, $validated['status'] ?? [], $request->user());
+            $result = $workflow->verify(
+                $model,
+                $validated['status'] ?? [],
+                $request->user(),
+                [],
+                $validated['item_status'] ?? [],
+            );
         } catch (DomainException $e) {
             return back()->withErrors(['status' => $e->getMessage()]);
         }

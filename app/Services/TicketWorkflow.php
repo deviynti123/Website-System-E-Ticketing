@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketDocument;
 use App\Models\TicketFinding;
+use App\Models\TicketFindingItem;
 use App\Models\User;
 use App\Support\OwaspProgress;
 use DomainException;
@@ -235,6 +236,67 @@ class TicketWorkflow
             $this->log($ticket, 'remediation_uploaded', $by, ['round' => $round]);
 
             return $report;
+        });
+    }
+
+    /**
+     * Verifikasi hasil perbaikan oleh tim.
+     *
+     * Kategori yang punya daftar temuan dinilai per temuan ($itemStatuses: id temuan => open|close),
+     * status kategorinya dihitung otomatis. Kategori tanpa daftar temuan memakai $statuses (kode => status).
+     * Tiket ditutup kalau aturan OwaspProgress terpenuhi, kalau tidak kembali ke tahap perbaikan.
+     *
+     * @param  array<string,string>  $statuses
+     * @param  array<string,string>  $notes
+     * @param  array<int|string,string>  $itemStatuses
+     */
+    public function verify(Ticket $ticket, array $statuses, ?User $by = null, array $notes = [], array $itemStatuses = []): Ticket
+    {
+        $statuses     = collect($statuses)->filter(fn ($s) => in_array($s, TicketFinding::STATUSES, true));
+        $itemStatuses = collect($itemStatuses)->filter(fn ($s) => in_array($s, TicketFindingItem::STATUSES, true));
+
+        return DB::transaction(function () use ($ticket, $statuses, $itemStatuses, $by, $notes) {
+            $ticket = $this->lock($ticket);
+            $this->assertStage($ticket, [Ticket::STAGE_VERIFICATION], 'Verifikasi hasil perbaikan');
+
+            $ticket->load('findings.items');
+
+            foreach ($ticket->findings as $finding) {
+                if ($finding->items->isNotEmpty()) {
+                    foreach ($finding->items as $item) {
+                        if ($itemStatuses->has($item->id)) {
+                            $item->update(['status' => $itemStatuses[$item->id]]);
+                        }
+                    }
+
+                    $newStatus = $finding->statusFromItems();
+                } elseif ($statuses->has($finding->owasp_code)) {
+                    $newStatus = $statuses[$finding->owasp_code];
+                } else {
+                    continue;
+                }
+
+                $finding->update([
+                    'status'      => $newStatus,
+                    'note'        => $notes[$finding->owasp_code] ?? $finding->note,
+                    'verified_by' => $by?->id,
+                    'verified_at' => now(),
+                ]);
+            }
+
+            $ticket->load('findings.items');
+            $passed = OwaspProgress::forTicket($ticket)['passed'];
+
+            $ticket->update($passed
+                ? ['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]
+                : ['stage' => Ticket::STAGE_REMEDIATION]);
+
+            $this->log($ticket, 'verified', $by, ['passed' => $passed]);
+            if ($passed) {
+                $this->log($ticket, 'closed', $by);
+            }
+
+            return $ticket;
         });
     }
 
