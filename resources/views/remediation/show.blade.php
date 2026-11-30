@@ -30,7 +30,7 @@
             </div>
         @else
             <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori OWASP terpenuhi belum tercapai
+                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori {{ $isIncident ? 'insiden' : 'OWASP' }} terpenuhi belum tercapai
                 (saat ini <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }}).
                 Unggah dokumen perbaikan untuk diverifikasi.
             </div>
@@ -39,7 +39,7 @@
         {{-- Stats --}}
         <div class="mt-4 grid grid-cols-2 gap-4">
             <div class="rounded-2xl border border-slate-200 bg-white p-5">
-                <div class="text-sm text-slate-500">Kategori OWASP terpilih</div>
+                <div class="text-sm text-slate-500">Kategori {{ $isIncident ? 'insiden' : 'OWASP' }} terpilih</div>
                 <div class="mt-1">
                     <span class="text-3xl font-bold">{{ $selected }}</span>
                     <span class="text-sm text-slate-400">dari {{ $rows->count() }}</span>

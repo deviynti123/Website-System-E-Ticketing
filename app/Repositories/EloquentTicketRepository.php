@@ -51,6 +51,7 @@ class EloquentTicketRepository implements TicketRepository
         $names = config('owasp');
 
         return TicketFinding::query()
+            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST))
             ->selectRaw('owasp_code, SUM(`count`) as total')
             ->groupBy('owasp_code')
             ->orderByDesc('total')

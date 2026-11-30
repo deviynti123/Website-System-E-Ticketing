@@ -30,7 +30,7 @@
         <div class="mt-2 flex items-start justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500">Centang jenis temuan pada tiap kategori OWASP Top 10. Kategori tanpa centang dianggap aman.</p>
+                <p class="text-sm text-slate-500">Centang jenis temuan pada tiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }}. Kategori tanpa centang dianggap aman.</p>
             </div>
             <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
@@ -123,7 +123,7 @@
                 @method('PUT')
 
                 <div class="border-b border-slate-100 p-5">
-                    <h2 class="font-semibold text-slate-900">Penilaian kerentanan (OWASP Top 10)</h2>
+                    <h2 class="font-semibold text-slate-900">{{ $isIncident ? 'Penilaian insiden (Ransomware & Defacement)' : 'Penilaian kerentanan (OWASP Top 10)' }}</h2>
                     <p class="text-sm text-slate-500">
                         Klik sebuah kategori untuk membuka subkategorinya, lalu centang jenis temuan yang ditemukan. Kategori tanpa centang dianggap aman.
                     </p>
@@ -165,7 +165,7 @@
                             $state      = $hasPicked ? 'finding' : 'none';
                         @endphp
 
-                        <div data-cat data-state="{{ $state }}"
+                        <div data-cat data-state="{{ $state }}" @if ($code === $reportedCode) data-reported @endif
                              class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40 data-[state=safe]:border-emerald-200 data-[state=safe]:bg-emerald-50/40">
 
                             <div class="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -173,6 +173,9 @@
                                         class="flex min-w-0 flex-1 items-center gap-3 text-left">
                                     <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
                                     <span class="truncate text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
+                                    @if ($code === $reportedCode)
+                                        <span class="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Dilaporkan</span>
+                                    @endif
                                     <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
                                     <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
@@ -377,7 +380,7 @@
             });
 
             // Buka otomatis kategori yang ada temuannya
-            cats.forEach((cat) => { if (picked(cat).length > 0) setPanel(cat, true); });
+            cats.forEach((cat) => { if (picked(cat).length > 0 || cat.hasAttribute('data-reported')) setPanel(cat, true); });
             refresh();
         })();
     </script>

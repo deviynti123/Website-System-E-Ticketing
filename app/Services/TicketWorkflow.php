@@ -121,7 +121,7 @@ class TicketWorkflow
      */
     public function saveAnalysis(Ticket $ticket, array $assessments, bool $continue, ?User $by = null): Ticket
     {
-        $valid = array_keys(config('owasp'));
+        $valid = OwaspProgress::categories($ticket->service_type)->pluck('code')->all();
         $plan  = []; // kode => ['state', 'count', 'items']
 
         foreach ($assessments as $code => $a) {
@@ -162,9 +162,11 @@ class TicketWorkflow
         $assessed     = count($plan);
         $withFindings = collect($plan)->where('state', 'finding')->count();
 
-        if ($continue && $assessed < self::MIN_ASSESSED) {
+        $required = min(self::MIN_ASSESSED, count($valid));
+
+        if ($continue && $assessed < $required) {
             throw new DomainException(
-                'Nilai minimal ' . self::MIN_ASSESSED . " kategori sebelum mengirim hasil analisis (baru {$assessed})."
+                "Nilai minimal {$required} kategori sebelum mengirim hasil analisis (baru {$assessed})."
             );
         }
 

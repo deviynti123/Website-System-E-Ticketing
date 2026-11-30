@@ -19,7 +19,7 @@
         <div class="mt-2 flex items-start justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Hasil Verifikasi</h1>
-                <p class="text-sm text-slate-500">Status perbaikan setiap kategori OWASP Top 10 pada sistem ini.</p>
+                <p class="text-sm text-slate-500">Status perbaikan setiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }} pada sistem ini.</p>
             </div>
             <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
@@ -51,7 +51,7 @@
             @method('PUT')
 
             <div class="border-b border-slate-100 p-5">
-                <h2 class="font-semibold text-slate-900">Penentuan kerentanan (OWASP Top 10)</h2>
+                <h2 class="font-semibold text-slate-900">{{ $isIncident ? 'Penentuan insiden (Ransomware & Defacement)' : 'Penentuan kerentanan (OWASP Top 10)' }}</h2>
                 <p class="text-sm text-slate-500">Pilih kategori temuan dan tentukan hasil verifikasi perbaikannya.</p>
             </div>
 
@@ -68,7 +68,7 @@
                 <div class="overflow-hidden rounded-2xl border border-slate-200">
                     <div class="flex items-center justify-between p-5">
                         <div>
-                            <h3 class="text-sm font-semibold text-slate-900">Daftar Kategori OWASP Top 10 (2021)</h3>
+                            <h3 class="text-sm font-semibold text-slate-900">{{ $isIncident ? 'Daftar Kategori Insiden' : 'Daftar Kategori OWASP Top 10 (2021)' }}</h3>
                             @if ($report)
                                 <p class="text-xs text-slate-400">Dokumen: {{ $report['name'] }}</p>
                             @endif
@@ -83,7 +83,7 @@
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-50">
                             <tr class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                                <th class="px-5 py-3">Kategori OWASP</th>
+                                <th class="px-5 py-3">{{ $isIncident ? 'Kategori Insiden' : 'Kategori OWASP' }}</th>
                                 <th class="px-5 py-3 text-center">Hasil Verifikasi</th>
                             </tr>
                         </thead>

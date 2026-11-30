@@ -9,12 +9,27 @@ class OwaspProgress
     /** Minimal kategori terpenuhi (status "close") yang ditampilkan di halaman perbaikan & hasil. */
     public const MIN_FULFILLED = 5;
 
-    public static function categories()
+    /** Jenis insiden pada tiket Tanggap Insiden => kode kategori. */
+    public const INCIDENT_CODES = ['ransomware' => 'RW', 'defacement' => 'DF'];
+
+    /**
+     * Kategori yang dinilai pada analisis: OWASP Top 10 untuk Uji Penetrasi,
+     * Ransomware dan Defacement untuk Tanggap Insiden.
+     */
+    public static function categories(?string $service = null)
     {
-        return collect(config('owasp'))->map(fn ($v, $k) => is_array($v)
+        $source = $service === 'incident' ? config('incident') : config('owasp');
+
+        return collect($source)->map(fn ($v, $k) => is_array($v)
             ? ['code' => $v['code'] ?? $k, 'name' => $v['name'] ?? $v['title'] ?? (string) $k]
             : ['code' => (string) $k, 'name' => $v]
         )->values();
+    }
+
+    /** Daftar subkategori (jenis temuan) per kategori sesuai jenis layanan. */
+    public static function catalog(?string $service = null): array
+    {
+        return $service === 'incident' ? config('incident_items') : config('owasp_items');
     }
 
     /**
@@ -35,7 +50,7 @@ class OwaspProgress
 
         $findings = $ticket->findings->keyBy('owasp_code');
 
-        $rows = self::categories()->map(function ($c) use ($findings) {
+        $rows = self::categories($ticket->service_type)->map(function ($c) use ($findings) {
             $f         = $findings->get($c['code']);
             $isFinding = $f !== null && $f->assessment === 'finding';
 
@@ -52,6 +67,9 @@ class OwaspProgress
             ];
         });
 
+        // Syarat minimal tidak boleh melebihi jumlah kategori yang ada (Tanggap Insiden hanya punya 2).
+        $min = min(self::MIN_FULFILLED, $rows->count());
+
         $fulfilled  = $rows->where('status', 'close')->count();
         $unresolved = $rows->where('has_finding', true)->where('status', '!=', 'close')->count();
 
@@ -60,8 +78,8 @@ class OwaspProgress
             'fulfilled'  => $fulfilled,
             'pending'    => $rows->count() - $fulfilled,
             'unresolved' => $unresolved,
-            'min'        => self::MIN_FULFILLED,
-            'passed'     => $findings->where('assessment', 'finding')->isNotEmpty() && $unresolved === 0 && $fulfilled >= self::MIN_FULFILLED,
+            'min'        => $min,
+            'passed'     => $findings->where('assessment', 'finding')->isNotEmpty() && $unresolved === 0 && $fulfilled >= $min,
         ];
     }
 }

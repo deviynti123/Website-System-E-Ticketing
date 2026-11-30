@@ -29,6 +29,7 @@ class RemediationController extends Controller
         return view('remediation.show', [
             'ticket'   => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
+            'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
             'report'   => $this->latestReport($model),
         ]);
@@ -83,6 +84,7 @@ class RemediationController extends Controller
         return view('remediation.result', [
             'ticket'   => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
+            'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
             'report'   => $this->latestReport($model),
         ]);
