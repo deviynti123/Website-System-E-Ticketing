@@ -34,7 +34,7 @@ class TicketWorkflow
         'team', 'team_email', 'start_date', 'end_date', 'incident_type',
     ];
 
-    /** Pra Pelaksanaan: tiket diajukan (+ dokumen NDA & surat). Status dashboard: Open. */
+    /** Pra Pelaksanaan: tiket diajukan (+ dokumen NDA & surat). Status dashboard: Open. Kalau tim sudah dipilih, langsung masuk tahap penugasan (siap dianalisis). */
     public function submit(array $data, array $documents, string $service, ?User $by = null): Ticket
     {
         if (! in_array($service, Ticket::SERVICES, true)) {
@@ -42,9 +42,14 @@ class TicketWorkflow
         }
 
         return DB::transaction(function () use ($data, $documents, $service, $by) {
+            // Tim sudah dipilih di form pengajuan, jadi tiket langsung siap dianalisis
+            // (tanpa penugasan admin). Tanpa tim, tiket tetap menunggu penugasan.
+            $hasTeam = filled($data['team'] ?? null);
+
             $ticket = Ticket::create(Arr::only($data, self::SUBMIT_FIELDS) + [
                 'service_type' => $service,
-                'stage'        => Ticket::STAGE_SUBMITTED,
+                'stage'        => $hasTeam ? Ticket::STAGE_ASSIGNED : Ticket::STAGE_SUBMITTED,
+                'assigned_at'  => $hasTeam ? now() : null,
                 'requested_by' => $by?->id,
             ]);
 
