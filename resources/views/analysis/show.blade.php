@@ -168,22 +168,20 @@
                         <div data-cat data-state="{{ $state }}" @if ($code === $reportedCode) data-reported @endif
                              class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40 data-[state=safe]:border-emerald-200 data-[state=safe]:bg-emerald-50/40">
 
-                            <div class="flex flex-wrap items-center gap-3 px-4 py-3">
-                                <button type="button" data-toggle aria-expanded="false"
-                                        class="flex min-w-0 flex-1 items-center gap-3 text-left">
-                                    <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
-                                    <span class="truncate text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
-                                    @if ($code === $reportedCode)
-                                        <span class="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Dilaporkan</span>
-                                    @endif
-                                    <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
-                                    <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-                                </button>
-                            </div>
+                            <button type="button" data-toggle aria-expanded="false"
+                                    class="flex w-full cursor-pointer select-none items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors duration-200 hover:bg-slate-50/80 focus-visible:outline-2 focus-visible:outline-blue-500">
+                                <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
+                                <span class="truncate text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
+                                @if ($code === $reportedCode)
+                                    <span class="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Dilaporkan</span>
+                                @endif
+                                <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
+                                <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
 
                             {{-- Subkategori --}}
                             <div data-panel inert
-                                 style="display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .25s ease">
+                                 style="display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .2s ease;will-change:grid-template-rows">
                                 <div style="min-height:0;overflow:hidden">
                                 <div class="border-t border-slate-100 px-4 py-4">
                                 <p class="text-xs text-slate-500">
@@ -209,11 +207,11 @@
                                                 @endif
                                             </label>
                                             <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $sel ? '' : 'opacity-40' }}">
-                                                <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
+                                                <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
                                                 <input type="number" data-count min="1" max="999" value="{{ $cnt }}"
                                                        name="findings[{{ $code }}][items][{{ $key }}][count]"
                                                        class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                                <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
+                                                <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
                                             </div>
                                         </li>
                                     @endforeach
@@ -237,11 +235,11 @@
                                                    class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm" @disabled(! $editable)>
                                         </label>
                                         <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $otherSel ? '' : 'opacity-40' }}">
-                                            <button type="button" data-dec class="px-2 py-1 text-slate-500" @disabled(! $editable)>&minus;</button>
+                                            <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
                                             <input type="number" data-count min="1" max="999" value="{{ $otherCnt }}"
                                                    name="findings[{{ $code }}][items][OTHER][count]"
                                                    class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                            <button type="button" data-inc class="px-2 py-1 text-slate-500" @disabled(! $editable)>+</button>
+                                            <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
                                         </div>
                                     </li>
                                 </ul>
