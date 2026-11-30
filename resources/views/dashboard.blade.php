@@ -154,7 +154,7 @@
         </ul>
     </section>
 
-    {{-- Tiga pie chart sejajar: Uji Penetrasi | Tanggap Insiden | Status Insiden --}}
+    {{-- Tiga donut chart sejajar: Uji Penetrasi | Tanggap Insiden | Status Insiden --}}
     <div class="mt-6" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1rem; align-items:stretch;">
 
         {{-- 1. Instansi pengguna Uji Penetrasi --}}
@@ -163,9 +163,7 @@
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
             <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
-                <x-chart unit="tiket" :size="230" :name-only="true"
-                    :slices="$pentestSlices"
-                    :legend="[['Uji Penetrasi', '#3b82f6', $penCount->sum()]]" />
+                <x-chart unit="tiket" :size="220" :slices="$pentestSlices" />
             </div>
             <a href="{{ route('list.pentest') }}" class="mt-3 inline-block text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
         </section>
@@ -176,9 +174,7 @@
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
             <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
-                <x-chart unit="tiket" :size="230" :name-only="true"
-                    :slices="$incidentSlices"
-                    :legend="[['Tanggap Insiden', '#f59e0b', $incCount->sum()]]" />
+                <x-chart unit="tiket" :size="220" :slices="$incidentSlices" />
             </div>
             <a href="{{ route('list.incident') }}" class="mt-3 inline-block text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
         </section>
@@ -189,9 +185,9 @@
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Perbandingan jenis insiden yang ditangani.</p>
 
             <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
-                <x-chart unit="insiden" :size="230" :slices="[
-                    ['Ransomware', (int) ($incident['ransomware'] ?? 0), '#3b82f6'],
-                    ['Defacement', (int) ($incident['defacement'] ?? 0), '#f59e0b'],
+                <x-chart unit="insiden" :size="220" :slices="[
+                    ['Ransomware', (int) ($incident['ransomware'] ?? 0)],
+                    ['Defacement', (int) ($incident['defacement'] ?? 0)],
                 ]" />
             </div>
         </section>
