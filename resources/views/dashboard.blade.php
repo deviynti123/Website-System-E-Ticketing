@@ -204,11 +204,11 @@
             <div class="flex flex-wrap items-center gap-3" style="margin-left:auto;">
                 <div class="relative">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                    <input id="instSearch" type="search" placeholder="Cari instansi atau temuan..."
-                           class="w-64 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <input id="instSearch" type="search" placeholder="Cari instansi atau temuan..." style="width:14rem; padding-top:.4rem; padding-bottom:.4rem; font-size:.8125rem;"
+                           class="rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 </div>
 
-                <select id="instFinding" aria-label="Filter temuan" style="width:15rem; max-width:100%;"
+                <select id="instFinding" aria-label="Filter temuan" style="width:11.5rem; max-width:100%; padding-top:.4rem; padding-bottom:.4rem; font-size:.8125rem;"
                         class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="all">Semua Temuan</option>
                     @foreach ($findingOptions as $group => $options)
