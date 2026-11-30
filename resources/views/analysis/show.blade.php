@@ -155,7 +155,7 @@
                                     <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
                                     <span class="truncate text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
                                     <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
-                                    <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                                    <svg data-chev class="ml-auto h-4 w-4 shrink-0 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                                 </button>
 
                                 {{-- Tiga pilihan penilaian --}}
@@ -166,14 +166,17 @@
                                         <label class="cursor-pointer">
                                             <input type="radio" class="peer sr-only" name="findings[{{ $code }}][state]" value="{{ $val }}"
                                                    @checked($state === $val) @disabled(! $editable)>
-                                            <span class="block rounded-md px-3 py-1.5 text-slate-500 {{ $cls }}">{{ $text }}</span>
+                                            <span class="block rounded-md px-3 py-1.5 text-slate-500 transition-colors duration-200 {{ $cls }}">{{ $text }}</span>
                                         </label>
                                     @endforeach
                                 </div>
                             </div>
 
                             {{-- Subkategori --}}
-                            <div data-panel class="hidden border-t border-slate-100 px-4 py-4">
+                            <div data-panel inert
+                                 style="display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .25s ease">
+                                <div style="min-height:0;overflow:hidden">
+                                <div class="border-t border-slate-100 px-4 py-4">
                                 <p class="text-xs text-slate-500">
                                     Pilih jenis kerentanan yang ditemukan. Jumlah temuan kategori dihitung dari subkategori yang dipilih.
                                 </p>
@@ -246,6 +249,8 @@
                                     </div>
                                 </div>
                             </div>
+                                </div>
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -301,11 +306,16 @@
                 const r = cat.querySelector('input[type=radio][value="' + state + '"]');
                 if (r) r.checked = true;
             };
-            const openPanel = (cat) => {
-                cat.querySelector('[data-panel]').classList.remove('hidden');
-                cat.querySelector('[data-toggle]').setAttribute('aria-expanded', 'true');
-                cat.querySelector('[data-chev]').classList.add('rotate-180');
+            const isOpen = (cat) => cat.querySelector('[data-toggle]').getAttribute('aria-expanded') === 'true';
+            const setPanel = (cat, open) => {
+                const panel = cat.querySelector('[data-panel]');
+                panel.style.gridTemplateRows = open ? '1fr' : '0fr';
+                panel.style.opacity = open ? '1' : '0';
+                panel.inert = !open;
+                cat.querySelector('[data-toggle]').setAttribute('aria-expanded', open ? 'true' : 'false');
+                cat.querySelector('[data-chev]').classList.toggle('rotate-180', open);
             };
+            const openPanel = (cat) => setPanel(cat, true);
             const categoryTotal = (cat) => {
                 const picked = [...cat.querySelectorAll('[data-item]:checked')];
                 if (picked.length) {
@@ -360,10 +370,7 @@
                 const toggle = e.target.closest('[data-toggle]');
                 if (toggle) {
                     const cat = toggle.closest('[data-cat]');
-                    const panel = cat.querySelector('[data-panel]');
-                    const open = panel.classList.toggle('hidden') === false;
-                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    cat.querySelector('[data-chev]').classList.toggle('rotate-180', open);
+                    setPanel(cat, !isOpen(cat));
                     return;
                 }
 
