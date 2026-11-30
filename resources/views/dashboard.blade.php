@@ -219,13 +219,6 @@
                         </optgroup>
                     @endforeach
                 </select>
-
-                <div id="instTabs" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium text-slate-500">
-                    @foreach (['all' => 'Semua', 'pentest' => 'Uji Penetrasi', 'incident' => 'Tanggap Insiden'] as $key => $text)
-                        <button type="button" data-filter="{{ $key }}"
-                                class="rounded-md px-3 py-1.5 {{ $key === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-800' }}">{{ $text }}</button>
-                    @endforeach
-                </div>
             </div>
         </div>
 
@@ -292,19 +285,17 @@
         (() => {
             const PER_PAGE = {{ $perPageInst }};
             const rows   = [...document.querySelectorAll('#instBody tr[data-service]')];
-            const tabs   = [...document.querySelectorAll('#instTabs button')];
             const search = document.getElementById('instSearch');
             const selFinding = document.getElementById('instFinding');
             const empty  = document.getElementById('instEmpty');
             const shown  = document.getElementById('instShown');
             const total  = document.getElementById('instTotal');
             const pager  = document.getElementById('instPager');
-            let service = 'all', page = 1;
+            let page = 1;
 
             const matches = (r) => {
                 const q = search.value.trim().toLowerCase();
-                return (service === 'all' || r.dataset.service === service) &&
-                       (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
+                return (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
                        (!q || r.dataset.search.includes(q));
             };
 
@@ -340,12 +331,6 @@
                 }
             }
 
-            tabs.forEach((t) => t.addEventListener('click', () => {
-                service = t.dataset.filter; page = 1;
-                tabs.forEach((x) => x.className = 'rounded-md px-3 py-1.5 ' +
-                    (x.dataset.filter === service ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-800'));
-                render();
-            }));
             search.addEventListener('input', () => { page = 1; render(); });
             selFinding.addEventListener('change', () => { page = 1; render(); });
             render();

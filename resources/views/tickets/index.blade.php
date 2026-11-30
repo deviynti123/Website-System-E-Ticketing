@@ -8,7 +8,6 @@
     ];
     $actionLabel = ['open' => 'Tinjau', 'ongoing' => 'Lanjutkan', 'closed' => 'Lihat'];
 
-    $analysts = $tickets->pluck('analyst')->filter()->unique()->sort()->values();
     $perPage  = 6;
     $findingOptions = $findingOptions ?? [];
 @endphp
@@ -72,15 +71,6 @@
                            class="w-64 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 </div>
 
-                {{-- Filter analis --}}
-                <select id="filterAnalyst" aria-label="Filter analis PIC"
-                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                    <option value="all">Semua Analis</option>
-                    @foreach ($analysts as $name)
-                        <option value="{{ $name }}">{{ $name }}</option>
-                    @endforeach
-                </select>
-
                 {{-- Filter temuan --}}
                 <select id="filterFinding" aria-label="Filter temuan"
                         class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
@@ -93,14 +83,6 @@
                         @if (count($findingOptions) > 1)</optgroup>@endif
                     @endforeach
                 </select>
-
-                {{-- Filter status --}}
-                <div id="ticketTabs" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium text-slate-500">
-                    @foreach (['all' => 'Semua', 'open' => 'Open', 'ongoing' => 'On Going', 'closed' => 'Closed'] as $key => $text)
-                        <button type="button" data-filter="{{ $key }}"
-                                class="rounded-md px-3 py-1.5 {{ $key === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-800' }}">{{ $text }}</button>
-                    @endforeach
-                </div>
 
                 <button type="button" id="filterReset" class="hidden text-xs font-medium text-blue-600 hover:underline">Reset</button>
             </div>
@@ -206,8 +188,6 @@
             const skeleton   = document.getElementById('ticketSkeleton');
             const footer     = document.getElementById('ticketFooter');
             const rows       = [...document.querySelectorAll('#ticketBody tr[data-status]')];
-            const tabs       = [...document.querySelectorAll('#ticketTabs button')];
-            const selAnalyst = document.getElementById('filterAnalyst');
             const selFinding = document.getElementById('filterFinding');
             const search     = document.getElementById('ticketSearch');
             const resetBtn   = document.getElementById('filterReset');
@@ -216,14 +196,11 @@
             const totalEl    = document.getElementById('ticketTotal');
             const pager      = document.getElementById('ticketPager');
 
-            let status = 'all';
             let page   = 1;
 
             function matches(r) {
                 const q = search.value.trim().toLowerCase();
-                return (status === 'all' || r.dataset.status === status) &&
-                       (selAnalyst.value === 'all' || r.dataset.analyst === selAnalyst.value) &&
-                       (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
+                return (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
                        (!q || r.dataset.search.includes(q));
             }
 
@@ -271,29 +248,17 @@
                     pager.appendChild(btn('&rsaquo;', page + 1, { disabled: page === pages }));
                 }
 
-                const active = status !== 'all' || selAnalyst.value !== 'all' || selFinding.value !== 'all' || search.value.trim() !== '';
+                const active = selFinding.value !== 'all' || search.value.trim() !== '';
                 resetBtn.classList.toggle('hidden', !active);
             }
 
-            function setTab(key) {
-                status = key;
-                page = 1;
-                tabs.forEach((x) => {
-                    x.className = 'rounded-md px-3 py-1.5 ' +
-                        (x.dataset.filter === key ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-800');
-                });
-                render();
-            }
-
-            tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.filter)));
-            selAnalyst.addEventListener('change', () => { page = 1; render(); });
             selFinding.addEventListener('change', () => { page = 1; render(); });
             search.addEventListener('input', () => { page = 1; render(); });
             resetBtn.addEventListener('click', () => {
-                selAnalyst.value = 'all';
                 selFinding.value = 'all';
                 search.value = '';
-                setTab('all');
+                page = 1;
+                render();
             });
 
             // Loading awal: skeleton -> data fade-in
