@@ -85,6 +85,7 @@
         'incident' => ['Tanggap Insiden', 'bg-purple-50 text-purple-700 ring-purple-200'],
     ];
     $perPageInst = 6;
+    $findingOptions = \App\Support\OwaspProgress::filterOptions();
 @endphp
 
 <x-layouts.app title="Dashboard">
@@ -197,7 +198,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3" style="padding:1.75rem;">
             <div>
                 <h2 class="font-semibold text-slate-900">Instansi &amp; Temuan</h2>
-                <p class="mt-1 text-xs text-slate-500">Layanan yang digunakan tiap instansi beserta temuannya.</p>
+                <p class="mt-1 text-xs text-slate-500">Layanan yang digunakan tiap instansi beserta jumlah temuannya.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -206,6 +207,18 @@
                     <input id="instSearch" type="search" placeholder="Cari instansi atau temuan..."
                            class="w-64 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 </div>
+
+                <select id="instFinding" aria-label="Filter temuan"
+                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <option value="all">Semua Temuan</option>
+                    @foreach ($findingOptions as $group => $options)
+                        <optgroup label="{{ $group }}">
+                            @foreach ($options as $code => $label)
+                                <option value="{{ $code }}">{{ $label }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
 
                 <div id="instTabs" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium text-slate-500">
                     @foreach (['all' => 'Semua', 'pentest' => 'Uji Penetrasi', 'incident' => 'Tanggap Insiden'] as $key => $text)
@@ -223,7 +236,6 @@
                         <th class="whitespace-nowrap px-6 py-3">ID Tiket</th>
                         <th class="whitespace-nowrap px-3 py-3">Instansi / Target Aset</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Jenis Layanan</th>
-                        <th class="whitespace-nowrap px-3 py-3">Temuan</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Total</th>
                         <th class="whitespace-nowrap px-6 py-3 text-center">Aksi</th>
                     </tr>
@@ -241,7 +253,7 @@
                             $totalFound = $svcKey === 'pentest' ? array_sum($found) : ($incidentType ? 1 : 0);
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
                         @endphp
-                        <tr data-service="{{ $svcKey }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
+                        <tr data-service="{{ $svcKey }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
                             <td class="whitespace-nowrap px-6 py-4 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
 
                             <td class="min-w-[15rem] px-3 py-4 align-middle">
@@ -251,29 +263,6 @@
 
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle">
                                 <span class="inline-flex min-w-[8rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $svcClass }}">{{ $svcLabel }}</span>
-                            </td>
-
-                            <td class="min-w-[16rem] px-3 py-4 align-middle">
-                                <div class="flex flex-wrap gap-1.5">
-                                    @if ($svcKey === 'pentest' && count($found))
-                                        @foreach ($visibleFound as $code => $n)
-                                            <span title="{{ $code }}: {{ $owaspNames[$code] ?? '' }}"
-                                                  class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">
-                                                <b class="text-blue-600">{{ $code }}</b> {{ $owaspNames[$code] ?? '' }} &middot; {{ $n }}
-                                            </span>
-                                        @endforeach
-                                        @if ($hiddenFound)
-                                            <span title="{{ collect($hiddenFound)->map(fn ($n, $code) => $code . ' ' . ($owaspNames[$code] ?? '') . ' (' . $n . ')')->implode(', ') }}"
-                                                  class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
-                                                +{{ count($hiddenFound) }} lagi
-                                            </span>
-                                        @endif
-                                    @elseif ($svcKey === 'incident' && $incidentType)
-                                        <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">{{ $incidentType }}</span>
-                                    @else
-                                        <span class="text-xs text-slate-400">Belum ada temuan</span>
-                                    @endif
-                                </div>
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
@@ -286,7 +275,7 @@
                     @endforeach
 
                     <tr id="instEmpty" class="hidden">
-                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td>
+                        <td colspan="5" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td>
                     </tr>
                 </tbody>
             </table>
@@ -305,6 +294,7 @@
             const rows   = [...document.querySelectorAll('#instBody tr[data-service]')];
             const tabs   = [...document.querySelectorAll('#instTabs button')];
             const search = document.getElementById('instSearch');
+            const selFinding = document.getElementById('instFinding');
             const empty  = document.getElementById('instEmpty');
             const shown  = document.getElementById('instShown');
             const total  = document.getElementById('instTotal');
@@ -313,7 +303,9 @@
 
             const matches = (r) => {
                 const q = search.value.trim().toLowerCase();
-                return (service === 'all' || r.dataset.service === service) && (!q || r.dataset.search.includes(q));
+                return (service === 'all' || r.dataset.service === service) &&
+                       (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
+                       (!q || r.dataset.search.includes(q));
             };
 
             function btn(label, target, o = {}) {
@@ -355,6 +347,7 @@
                 render();
             }));
             search.addEventListener('input', () => { page = 1; render(); });
+            selFinding.addEventListener('change', () => { page = 1; render(); });
             render();
         })();
     </script>

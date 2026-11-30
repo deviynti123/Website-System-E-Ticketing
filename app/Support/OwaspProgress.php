@@ -26,6 +26,44 @@ class OwaspProgress
         )->values();
     }
 
+    /**
+     * Pilihan filter "Temuan" per jenis layanan: [grup => [kode => label]].
+     * Tanpa $service, kedua kelompok dikembalikan (dipakai dashboard).
+     */
+    public static function filterOptions(?string $service = null): array
+    {
+        $pentest  = self::categories('pentest')->mapWithKeys(fn ($c) => [$c['code'] => $c['code'] . ' · ' . $c['name']])->all();
+        $incident = self::categories('incident')->mapWithKeys(fn ($c) => [$c['code'] => $c['name']])->all();
+
+        return match ($service) {
+            'pentest'  => ['Uji Penetrasi' => $pentest],
+            'incident' => ['Tanggap Insiden' => $incident],
+            default    => ['Uji Penetrasi' => $pentest, 'Tanggap Insiden' => $incident],
+        };
+    }
+
+    /**
+     * Kode kategori temuan sebuah tiket (bentuk array dari repository) untuk filter:
+     * kategori yang ada temuannya, ditambah jenis insiden yang dilaporkan pada tiket Tanggap Insiden.
+     *
+     * @return list<string>
+     */
+    public static function codesForTicketArray(array $ticket): array
+    {
+        $codes = collect((array) ($ticket['findings'] ?? []))
+            ->filter(fn ($n) => (int) $n > 0)
+            ->keys()
+            ->map(fn ($k) => (string) $k);
+
+        $reported = self::INCIDENT_CODES[strtolower((string) ($ticket['incident_type'] ?? ''))] ?? null;
+
+        if ($reported) {
+            $codes->push($reported);
+        }
+
+        return $codes->unique()->values()->all();
+    }
+
     /** Daftar subkategori (jenis temuan) per kategori sesuai jenis layanan. */
     public static function catalog(?string $service = null): array
     {

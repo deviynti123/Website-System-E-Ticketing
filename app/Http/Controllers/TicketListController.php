@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Repositories\TicketRepository;
+use App\Support\OwaspProgress;
 
 class TicketListController extends Controller
 {
@@ -20,6 +21,7 @@ class TicketListController extends Controller
             'service' => $service,
             'title'   => $service === 'pentest' ? 'Uji Penetrasi' : 'Tanggap Insiden',
             'tickets' => $rows,
+            'findingOptions' => OwaspProgress::filterOptions($service),
             'counts'  => [
                 'total'   => $rows->count(),
                 'open'    => $rows->where('status', 'open')->count(),

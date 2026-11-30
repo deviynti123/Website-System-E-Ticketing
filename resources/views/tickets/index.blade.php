@@ -10,6 +10,7 @@
 
     $analysts = $tickets->pluck('analyst')->filter()->unique()->sort()->values();
     $perPage  = 6;
+    $findingOptions = $findingOptions ?? [];
 @endphp
 
 <x-layouts.app :title="'Daftar Tiket ' . $title">
@@ -80,6 +81,19 @@
                     @endforeach
                 </select>
 
+                {{-- Filter temuan --}}
+                <select id="filterFinding" aria-label="Filter temuan"
+                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                    <option value="all">Semua Temuan</option>
+                    @foreach ($findingOptions as $group => $options)
+                        @if (count($findingOptions) > 1)<optgroup label="{{ $group }}">@endif
+                        @foreach ($options as $code => $label)
+                            <option value="{{ $code }}">{{ $label }}</option>
+                        @endforeach
+                        @if (count($findingOptions) > 1)</optgroup>@endif
+                    @endforeach
+                </select>
+
                 {{-- Filter status --}}
                 <div id="ticketTabs" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium text-slate-500">
                     @foreach (['all' => 'Semua', 'open' => 'Open', 'ongoing' => 'On Going', 'closed' => 'Closed'] as $key => $text)
@@ -137,7 +151,7 @@
                             $initials = collect(explode(' ', $analyst))->map(fn ($w) => strtoupper(substr($w, 0, 1)))->take(2)->implode('');
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? ''));
                         @endphp
-                        <tr data-status="{{ $st }}" data-analyst="{{ $analyst }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
+                        <tr data-status="{{ $st }}" data-analyst="{{ $analyst }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
                             <td class="whitespace-nowrap px-6 py-4 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
 
                             <td class="min-w-[16rem] px-3 py-4 align-middle">
@@ -194,6 +208,7 @@
             const rows       = [...document.querySelectorAll('#ticketBody tr[data-status]')];
             const tabs       = [...document.querySelectorAll('#ticketTabs button')];
             const selAnalyst = document.getElementById('filterAnalyst');
+            const selFinding = document.getElementById('filterFinding');
             const search     = document.getElementById('ticketSearch');
             const resetBtn   = document.getElementById('filterReset');
             const emptyRow   = document.getElementById('ticketEmpty');
@@ -208,6 +223,7 @@
                 const q = search.value.trim().toLowerCase();
                 return (status === 'all' || r.dataset.status === status) &&
                        (selAnalyst.value === 'all' || r.dataset.analyst === selAnalyst.value) &&
+                       (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
                        (!q || r.dataset.search.includes(q));
             }
 
@@ -255,7 +271,7 @@
                     pager.appendChild(btn('&rsaquo;', page + 1, { disabled: page === pages }));
                 }
 
-                const active = status !== 'all' || selAnalyst.value !== 'all' || search.value.trim() !== '';
+                const active = status !== 'all' || selAnalyst.value !== 'all' || selFinding.value !== 'all' || search.value.trim() !== '';
                 resetBtn.classList.toggle('hidden', !active);
             }
 
@@ -271,9 +287,11 @@
 
             tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.filter)));
             selAnalyst.addEventListener('change', () => { page = 1; render(); });
+            selFinding.addEventListener('change', () => { page = 1; render(); });
             search.addEventListener('input', () => { page = 1; render(); });
             resetBtn.addEventListener('click', () => {
                 selAnalyst.value = 'all';
+                selFinding.value = 'all';
                 search.value = '';
                 setTab('all');
             });
