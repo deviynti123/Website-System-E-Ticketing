@@ -6,8 +6,8 @@
     </div>
 
     {{-- Dua kolom di layar lebar, satu kolom di layar sempit --}}
-    <div class="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
-        <div class="min-w-0 space-y-6">
+    <div class="mt-6" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap:1.5rem; align-items:start;">
+        <div style="display:flex; flex-direction:column; gap:1.5rem; min-width:0;">
 
         {{-- Profil --}}
         <section data-aos="fade-up" data-aos-once="true" class="rounded-2xl border border-slate-200 bg-white p-6">
@@ -56,7 +56,7 @@
 
         </div>
 
-        <div class="min-w-0 space-y-6">
+        <div style="display:flex; flex-direction:column; gap:1.5rem; min-width:0;">
         {{-- Notifikasi --}}
         <section data-aos="fade-up" data-aos-once="true" class="rounded-2xl border border-slate-200 bg-white p-6">
             <div class="flex items-center justify-between">
