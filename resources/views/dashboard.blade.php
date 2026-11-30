@@ -162,10 +162,10 @@
             <h2 class="font-semibold text-slate-900">Layanan Uji Penetrasi</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
-            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
+            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem; flex:1;">
                 <x-chart unit="tiket" :size="220" :slices="$pentestSlices" />
             </div>
-            <a href="{{ route('list.pentest') }}" class="mt-3 inline-block text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
+            <a href="{{ route('list.pentest') }}" class="mt-4 block border-t border-slate-100 pt-3 text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
         </section>
 
         {{-- 2. Instansi pengguna Tanggap Insiden --}}
@@ -173,10 +173,10 @@
             <h2 class="font-semibold text-slate-900">Layanan Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
 
-            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
+            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem; flex:1;">
                 <x-chart unit="tiket" :size="220" :slices="$incidentSlices" />
             </div>
-            <a href="{{ route('list.incident') }}" class="mt-3 inline-block text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
+            <a href="{{ route('list.incident') }}" class="mt-4 block border-t border-slate-100 pt-3 text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
         </section>
 
         {{-- 3. Status Tanggap Insiden: Ransomware vs Defacement --}}
@@ -184,12 +184,13 @@
             <h2 class="font-semibold text-slate-900">Status Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Perbandingan jenis insiden yang ditangani.</p>
 
-            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem;">
+            <div style="display:flex; justify-content:center; padding:0.75rem 0 0.25rem; flex:1;">
                 <x-chart unit="insiden" :size="220" :slices="[
                     ['Ransomware', (int) ($incident['ransomware'] ?? 0)],
                     ['Defacement', (int) ($incident['defacement'] ?? 0)],
                 ]" />
             </div>
+            <a href="{{ route('list.incident') }}" class="mt-4 block border-t border-slate-100 pt-3 text-center text-xs font-medium text-blue-600 hover:underline">Lihat daftar tiket &rarr;</a>
         </section>
     </div>
 
