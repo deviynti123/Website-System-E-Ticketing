@@ -32,7 +32,6 @@
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
                 <p class="text-sm text-slate-500">Centang jenis temuan pada tiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }}. Kategori tanpa centang dianggap aman.</p>
             </div>
-            <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
 
         @if (! $id)

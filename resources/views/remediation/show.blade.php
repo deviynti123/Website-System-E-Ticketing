@@ -17,7 +17,6 @@
                 <h1 class="text-2xl font-bold text-slate-900">Perbaikan Kerentanan</h1>
                 <p class="text-sm text-slate-500">Unggah dokumen perbaikan atas temuan kerentanan yang teridentifikasi.</p>
             </div>
-            <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600">CSIRT-ID AUDIT-ENG</span>
         </div>
 
         @include('remediation._summary')
