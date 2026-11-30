@@ -102,8 +102,8 @@ class EloquentTicketRepository implements TicketRepository
             'stage'         => $t->stage,
             'updated'       => $t->updated_at?->locale('id')->diffForHumans() ?? '',
             'url'           => $this->actionUrl($t),
-            // Temuan OWASP per tiket: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
-            'findings'      => $t->findings->pluck('count', 'owasp_code')->all(),
+            // Temuan per tiket, hanya kategori yang ada temuannya: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
+            'findings'      => $t->findings->where('count', '>', 0)->pluck('count', 'owasp_code')->all(),
             // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
             'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
         ];

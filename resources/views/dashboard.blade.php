@@ -238,7 +238,10 @@
                         @php
                             $svcKey = $isPen($ticket) ? 'pentest' : 'incident';
                             [$svcLabel, $svcClass] = $svcStyle[$svcKey];
-                            $found = $normFindings($ticket);
+                            // Hanya kategori yang ada temuannya, terbanyak dulu
+                            $found = collect($normFindings($ticket))->filter(fn ($n) => $n > 0)->sortDesc()->all();
+                            $visibleFound = array_slice($found, 0, 3, true);
+                            $hiddenFound  = array_slice($found, 3, null, true);
                             $incidentType = $ticket['incident_type'] ?? null;
                             $totalFound = $svcKey === 'pentest' ? array_sum($found) : ($incidentType ? 1 : 0);
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
@@ -258,12 +261,18 @@
                             <td class="min-w-[16rem] px-3 py-4 align-middle">
                                 <div class="flex flex-wrap gap-1.5">
                                     @if ($svcKey === 'pentest' && count($found))
-                                        @foreach ($found as $code => $n)
+                                        @foreach ($visibleFound as $code => $n)
                                             <span title="{{ $code }}: {{ $owaspNames[$code] ?? '' }}"
                                                   class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">
                                                 <b class="text-blue-600">{{ $code }}</b> {{ $owaspNames[$code] ?? '' }} &middot; {{ $n }}
                                             </span>
                                         @endforeach
+                                        @if ($hiddenFound)
+                                            <span title="{{ collect($hiddenFound)->map(fn ($n, $code) => $code . ' ' . ($owaspNames[$code] ?? '') . ' (' . $n . ')')->implode(', ') }}"
+                                                  class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
+                                                +{{ count($hiddenFound) }} lagi
+                                            </span>
+                                        @endif
                                     @elseif ($svcKey === 'incident' && $incidentType)
                                         <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">{{ $incidentType }}</span>
                                     @else
