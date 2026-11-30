@@ -41,7 +41,7 @@
                     <dd class="{{ $value }}">{{ $d['pic_email'] }}</dd>
                     @if ($govEmail) <p class="text-xs font-medium text-emerald-600">Domain Gov Terverifikasi</p> @endif
                 </div>
-                <div><dt class="{{ $label }}">Nomor Surat</dt><dd class="{{ $value }} font-mono">{{ $d['institution_number'] ?: '-' }}</dd></div>
+                <div><dt class="{{ $label }}">Nomor Surat</dt><dd class="{{ $value }} font-mono">{{ data_get($d, 'institution_number') ?: '-' }}</dd></div>
                 <div><dt class="{{ $label }}">WhatsApp / Telepon</dt><dd class="{{ $value }} font-mono">{{ $d['pic_phone'] }}</dd></div>
             </dl>
         </section>
