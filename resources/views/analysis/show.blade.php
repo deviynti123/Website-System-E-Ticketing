@@ -12,7 +12,7 @@
 
         // Penjelasan untuk tahap yang bukan giliran analis
         $waiting = [
-            'submitted'    => 'Tiket belum dijadwalkan. Analisis bisa dikirim setelah admin menugaskan tim.',
+            'submitted'    => 'Tiket belum ditugaskan. Klik "Tugaskan ke saya" di bagian atas untuk mengambil tiket ini.',
             'remediation'  => 'Hasil analisis sudah dikirim. Menunggu instansi mengunggah perbaikan.',
             'verification' => 'Perbaikan sudah diunggah. Menunggu verifikasi analis.',
             'closed'       => 'Tiket ini sudah selesai.',
@@ -49,6 +49,23 @@
                 <div class="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
                     <span class="font-semibold">Langkah Anda:</span>
                     nilai minimal {{ $minAssessed }} kategori, lalu kirim hasilnya. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
+                </div>
+            @elseif ($stage === 'submitted')
+                {{-- Tim menugaskan dirinya sendiri, tanpa admin --}}
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                    <p class="text-sm text-blue-800">
+                        Tiket ini belum ditugaskan. Ambil tiket ini untuk mulai menganalisis.
+                    </p>
+                    @if (auth()->user()?->hasRole(\App\Models\User::ROLE_ANALIS))
+                        <form method="POST" action="{{ route('analysis.assign', $id) }}">
+                            @csrf
+                            <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700">
+                                Tugaskan ke saya
+                            </button>
+                        </form>
+                    @else
+                        <span class="text-xs text-blue-700">Hanya pengguna dengan role analis yang bisa mengambil tiket.</span>
+                    @endif
                 </div>
             @else
                 <div class="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
