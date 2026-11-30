@@ -9,7 +9,7 @@ AOS.init({
   easing: 'ease-out-cubic',
   offset: 100,
   once: false,
-  mirror: false,
+  mirror: true,   // elemen ikut beranimasi lagi saat di-scroll ke atas
 });
 
 // ---------- Angka naik dari 0 (mandiri, tidak bergantung AOS) ----------
