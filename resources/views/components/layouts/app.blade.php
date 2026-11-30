@@ -33,17 +33,10 @@
     <x-sidebar />
     <div class="flex-1 min-w-0 flex flex-col">
         <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-20">
-            <div class="flex items-center gap-3 flex-1 min-w-0">
-                {{-- Collapse / expand the sidebar (handled by resources/js/sidebar.js) --}}
-                <label class="relative w-full max-w-md">
-                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-                    <input id="globalSearch" type="search" placeholder="Cari insiden, domain, atau CVE..."
-                           class="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 py-2 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500">
-                    <kbd class="hidden sm:block absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 px-1.5 text-[10px] text-slate-400"></kbd>
-                </label>
-            </div>
+            {{-- Tanggal hari ini (disembunyikan di layar kecil) --}}
+            <p class="hidden min-w-0 truncate text-sm text-slate-500 sm:block">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</p>
 
-            <div class="flex items-center gap-2">
+            <div class="ml-auto flex items-center gap-2">
                 {{-- Notifications --}}
                 <div class="relative" data-dropdown>
                     <button type="button" data-dropdown-toggle class="relative w-9 h-9 grid place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors" aria-label="Notifikasi">
@@ -78,7 +71,6 @@
                     </div>
                 </div>
             </div>
-        </header>
         </header>
 
         <main class="flex-1 p-4 sm:p-8">
@@ -118,12 +110,9 @@
     }));
     document.addEventListener('click', e => { if (!e.target.closest('[data-dropdown-panel]')) closeDropdowns(); });
 
-    // ---------- Keyboard: "/" focuses search, Esc closes things ----------
-    const search = document.getElementById('globalSearch');
+    // ---------- Keyboard: Esc menutup dropdown ----------
     document.addEventListener('keydown', e => {
-        const typing = /input|textarea|select/i.test(document.activeElement.tagName);
-        if (e.key === '/' && !typing) { e.preventDefault(); search.focus(); }
-        if (e.key === 'Escape') { closeDropdowns(); search.blur(); }
+        if (e.key === 'Escape') closeDropdowns();
     });
 </script>
 @stack('scripts')
