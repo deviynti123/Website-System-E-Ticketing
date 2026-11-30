@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\Storage;
  */
 class TicketWorkflow
 {
+    /** Minimal kategori OWASP yang harus dinilai (aman atau ada temuan) sebelum hasil analisis dikirim. */
+    public const MIN_ASSESSED = 5;
+
     private const SUBMIT_FIELDS = [
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
@@ -96,49 +99,115 @@ class TicketWorkflow
     }
 
     /**
-     * Pelaksanaan: analis menentukan kategori OWASP + jumlah temuan.
+     * Pelaksanaan: analis menilai kategori OWASP satu per satu.
      *
-     * @param  array<string,int>  $findings  ['A01' => 2, 'A03' => 1]
-     * @param  bool  $continue  false = simpan draf (stage analysis), true = lanjut ke perbaikan
+     * Tiap kategori punya tiga kemungkinan:
+     *   not_tested = belum diuji (tidak disimpan)
+     *   safe       = sudah diuji dan aman
+     *   finding    = ada temuan; jumlah = jumlah subkategori terpilih, atau angka manual
      *
-     * Analisis hanya bisa diubah sebelum masuk tahap perbaikan; setelah itu terkunci,
-     * supaya status verifikasi tidak ter-reset.
+     * @param  array<string,array{state?:string,count?:int,items?:array<int,array{code:string,label:string,count:int}>}>  $assessments
+     * @param  bool  $continue  false = simpan draf, true = kirim hasil analisis ke instansi
+     *
+     * Mengirim hasil: wajib menilai minimal MIN_ASSESSED kategori. Kalau tidak ada satu pun temuan,
+     * tiket langsung ditutup (tidak ada yang perlu diperbaiki). Selain itu masuk tahap perbaikan.
+     * Setelah dikirim, analisis terkunci supaya status verifikasi tidak ter-reset.
      */
-        public function saveAnalysis(Ticket $ticket, array $findings, bool $continue, ?User $by = null, array $details = []): Ticket
+    public function saveAnalysis(Ticket $ticket, array $assessments, bool $continue, ?User $by = null): Ticket
     {
-        $findings = collect($findings)
-            ->only(array_keys(config('owasp')))
-            ->map(fn ($count) => (int) $count);
+        $valid = array_keys(config('owasp'));
+        $plan  = []; // kode => ['state', 'count', 'items']
 
-        if ($findings->contains(fn ($count) => $count < 1)) {
-            throw new DomainException('Setiap kategori yang dipilih harus memiliki minimal 1 temuan.');
+        foreach ($assessments as $code => $a) {
+            if (! in_array($code, $valid, true)) {
+                continue;
+            }
+
+            $state = $a['state'] ?? 'not_tested';
+
+            if ($state === 'safe') {
+                $plan[$code] = ['state' => 'safe', 'count' => 0, 'items' => []];
+                continue;
+            }
+
+            if ($state !== 'finding') {
+                continue; // belum diuji
+            }
+
+            $items = collect($a['items'] ?? [])->map(fn ($i) => [
+                'code'  => (string) $i['code'],
+                'label' => (string) $i['label'],
+                'count' => (int) $i['count'],
+            ])->values();
+
+            if ($items->contains(fn ($i) => $i['count'] < 1)) {
+                throw new DomainException("Kategori {$code}: jumlah temuan tiap subkategori yang dipilih minimal 1.");
+            }
+
+            $count = $items->isNotEmpty() ? (int) $items->sum('count') : (int) ($a['count'] ?? 0);
+
+            if ($count < 1) {
+                throw new DomainException("Kategori {$code} ditandai ada temuan, isi jumlah temuannya (minimal 1).");
+            }
+
+            $plan[$code] = ['state' => 'finding', 'count' => $count, 'items' => $items->all()];
         }
 
-        if ($continue && $findings->isEmpty()) {
-            throw new DomainException('Pilih minimal satu kategori OWASP sebelum melanjutkan.');
+        $assessed     = count($plan);
+        $withFindings = collect($plan)->where('state', 'finding')->count();
+
+        if ($continue && $assessed < self::MIN_ASSESSED) {
+            throw new DomainException(
+                'Nilai minimal ' . self::MIN_ASSESSED . " kategori sebelum mengirim hasil analisis (baru {$assessed})."
+            );
         }
 
-        return DB::transaction(function () use ($ticket, $findings, $continue, $by, $details) {
+        return DB::transaction(function () use ($ticket, $plan, $assessed, $withFindings, $continue, $by) {
             $ticket = $this->lock($ticket);
             $this->assertStage($ticket, [Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS], 'Analisis kerentanan');
 
-            $ticket->findings()->whereNotIn('owasp_code', $findings->keys()->all())->delete();
+            // Kategori yang dikembalikan ke "belum diuji" dihapus
+            $ticket->findings()->whereNotIn('owasp_code', array_keys($plan))->delete();
 
-            foreach ($findings as $code => $count) {
-                // updateOrCreate: kategori lama tetap membawa status-nya.
-                $ticket->findings()->updateOrCreate(
-                    ['owasp_code' => $code],
-                    ['count' => $count, 'details' => ! empty($details[$code]) ? $details[$code] : null]
-                );
+            foreach ($plan as $code => $p) {
+                $row        = $ticket->findings()->firstOrNew(['owasp_code' => $code]);
+                $wasFinding = $row->exists && $row->assessment === TicketFinding::ASSESS_FINDING;
+
+                $row->assessment = $p['state'] === 'finding' ? TicketFinding::ASSESS_FINDING : TicketFinding::ASSESS_SAFE;
+                $row->count      = $p['count'];
+
+                if ($p['state'] === 'safe') {
+                    $row->status = TicketFinding::STATUS_CLOSE;
+                } elseif (! $wasFinding) {
+                    $row->status = TicketFinding::STATUS_OPEN; // temuan baru mulai dari "open"
+                }
+
+                $row->save();
+
+                $row->items()->delete();
+                foreach ($p['items'] as $item) {
+                    $row->items()->create($item);
+                }
+            }
+
+            $meta = ['assessed' => $assessed, 'with_findings' => $withFindings, 'continued' => $continue];
+
+            // Dikirim tapi tidak ada temuan sama sekali: tiket selesai
+            if ($continue && $withFindings === 0) {
+                $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
+                $this->log($ticket, 'analysis_saved', $by, $meta);
+                $this->log($ticket, 'closed', $by, ['reason' => 'no_findings']);
+
+                return $ticket;
             }
 
             $ticket->update(['stage' => $continue ? Ticket::STAGE_REMEDIATION : Ticket::STAGE_ANALYSIS]);
-
-            $this->log($ticket, 'analysis_saved', $by, ['findings' => $findings->all(), 'continued' => $continue]);
+            $this->log($ticket, 'analysis_saved', $by, $meta);
 
             return $ticket;
         });
     }
+
     /**
      * Pasca Pelaksanaan: instansi mengunggah dokumen perbaikan (satu unggahan = satu putaran).
      *
@@ -166,50 +235,6 @@ class TicketWorkflow
             $this->log($ticket, 'remediation_uploaded', $by, ['round' => $round]);
 
             return $report;
-        });
-    }
-
-    /**
-     * Pasca Pelaksanaan: analis memverifikasi hasil perbaikan per kategori.
-     * Memenuhi aturan -> closed. Belum -> kembali ke tahap perbaikan (putaran berikutnya).
-     *
-     * @param  array<string,string>  $statuses  ['A01' => 'close', 'A05' => 'partially_open']
-     * @param  array<string,string>  $notes     catatan opsional per kategori
-     */
-    public function verify(Ticket $ticket, array $statuses, ?User $by = null, array $notes = []): Ticket
-    {
-        $statuses = collect($statuses)->filter(fn ($s) => in_array($s, TicketFinding::STATUSES, true));
-
-        return DB::transaction(function () use ($ticket, $statuses, $by, $notes) {
-            $ticket = $this->lock($ticket);
-            $this->assertStage($ticket, [Ticket::STAGE_VERIFICATION], 'Verifikasi hasil perbaikan');
-
-            foreach ($ticket->findings as $finding) {
-                if (! $statuses->has($finding->owasp_code)) {
-                    continue;
-                }
-
-                $finding->update([
-                    'status'      => $statuses[$finding->owasp_code],
-                    'note'        => $notes[$finding->owasp_code] ?? $finding->note,
-                    'verified_by' => $by?->id,
-                    'verified_at' => now(),
-                ]);
-            }
-
-            $ticket->load('findings');
-            $passed = OwaspProgress::forTicket($ticket)['passed'];
-
-            $ticket->update($passed
-                ? ['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]
-                : ['stage' => Ticket::STAGE_REMEDIATION]);
-
-            $this->log($ticket, 'verified', $by, ['passed' => $passed]);
-            if ($passed) {
-                $this->log($ticket, 'closed', $by);
-            }
-
-            return $ticket;
         });
     }
 

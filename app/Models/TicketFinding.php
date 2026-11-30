@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TicketFinding extends Model
 {
@@ -12,16 +13,27 @@ class TicketFinding extends Model
     public const STATUS_CLOSE          = 'close';
     public const STATUSES = [self::STATUS_OPEN, self::STATUS_PARTIALLY_OPEN, self::STATUS_CLOSE];
 
-    protected $fillable = ['ticket_id', 'owasp_code', 'count', 'details', 'status', 'note', 'verified_by', 'verified_at'];
+    // Hasil penilaian analis per kategori. Kategori yang tidak diuji tidak punya baris sama sekali.
+    public const ASSESS_FINDING = 'finding'; // ada temuan
+    public const ASSESS_SAFE    = 'safe';    // sudah diuji, aman
+
+    protected $fillable = [
+        'ticket_id', 'owasp_code', 'assessment', 'count', 'status', 'note', 'verified_by', 'verified_at',
+    ];
 
     protected function casts(): array
     {
-        return ['count' => 'integer', 'details' => 'array', 'verified_at' => 'datetime'];
+        return ['count' => 'integer', 'verified_at' => 'datetime'];
     }
 
     public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(TicketFindingItem::class, 'ticket_finding_id');
     }
 
     public function verifier(): BelongsTo

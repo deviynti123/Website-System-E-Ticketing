@@ -31,15 +31,15 @@ class OwaspProgress
     public static function forTicket(string|Ticket $ticket): array
     {
         $ticket   = $ticket instanceof Ticket ? $ticket : Ticket::byCode($ticket)->firstOrFail();
-        $findings = $ticket->findings->keyBy('owasp_code');
+        $isFinding = $f !== null && $f->assessment === 'finding';
 
         $rows = self::categories()->map(function ($c) use ($findings) {
             $f = $findings->get($c['code']);
 
             return $c + [
-                'has_finding' => $f !== null,
-                'count'       => (int) ($f?->count ?? 0),
-                'status'      => $f?->status ?? 'close',
+              'has_finding' => $isFinding,
+              'count'       => $isFinding ? (int) $f->count : 0,
+              'status'      => $f?->status ?? 'close',
             ];
         });
 
@@ -52,7 +52,7 @@ class OwaspProgress
             'pending'    => $rows->count() - $fulfilled,
             'unresolved' => $unresolved,
             'min'        => self::MIN_FULFILLED,
-            'passed'     => $findings->isNotEmpty() && $unresolved === 0 && $fulfilled >= self::MIN_FULFILLED,
+            'passed'     => $findings->where('assessment', 'finding')->isNotEmpty() && $unresolved === 0 && $fulfilled >= self::MIN_FULFILLED,
         ];
     }
 }
