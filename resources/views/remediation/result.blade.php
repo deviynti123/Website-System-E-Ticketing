@@ -83,7 +83,7 @@
                         <thead class="bg-slate-50">
                             <tr class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                                 <th class="px-5 py-3">{{ $isIncident ? 'Kategori Insiden' : 'Kategori OWASP' }}</th>
-                                <th class="px-5 py-3 text-center">Hasil Verifikasi</th>
+                                <th class="px-5 py-3 text-center" style="width:15rem;">Hasil Verifikasi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -102,7 +102,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="px-5 py-3 text-center">
+                                    <td class="px-5 py-3 text-center" style="width:15rem;">
                                         @if ($hasItems)
                                             {{-- Status kategori dihitung dari status temuan di bawahnya --}}
                                             <span class="ss-badge" data-value="{{ $r['status'] }}" data-category-badge>
@@ -119,11 +119,14 @@
                                 @if ($hasItems)
                                     @foreach ($r['items'] as $item)
                                         <tr data-item-row class="bg-white">
-                                            <td class="py-2 pl-16 pr-5 text-sm text-slate-600">
-                                                {{ $item['label'] }}
-                                                <span class="text-xs text-slate-400">({{ $item['count'] }})</span>
+                                            {{-- Sejajar dengan nama kategori (padding kiri + lebar lencana + jarak), dengan penghubung cabang --}}
+                                            <td class="py-2 pr-5 text-sm text-slate-600" style="padding-left:4.9rem;">
+                                                <span class="inline-flex items-center">
+                                                    <span aria-hidden="true" style="display:inline-block; width:.8rem; height:.7rem; margin-right:.6rem; border-left:2px solid currentColor; border-bottom:2px solid currentColor; border-bottom-left-radius:.45rem; opacity:.3; transform:translateY(-.2rem);"></span>
+                                                    <span>{{ $item['label'] }} <span class="text-xs text-slate-400">({{ $item['count'] }})</span></span>
+                                                </span>
                                             </td>
-                                            <td class="px-5 py-2 text-center">
+                                            <td class="px-5 py-2 text-center" style="width:15rem;">
                                                 <x-status-select name="item_status[{{ $item['id'] }}]" :value="$item['status']"
                                                                  :options="['open' => 'open', 'close' => 'close']" data-item-select />
                                             </td>
