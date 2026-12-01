@@ -128,7 +128,7 @@
                                             </td>
                                             <td class="px-5 py-2 text-center" style="width:15rem;">
                                                 <x-status-select name="item_status[{{ $item['id'] }}]" :value="$item['status']"
-                                                                 :options="['open' => 'open', 'close' => 'close']" data-item-select />
+                                                                 :options="$labels" data-item-select />
                                             </td>
                                         </tr>
                                     @endforeach
@@ -170,8 +170,9 @@
                 for (let row = category.nextElementSibling; row && row.hasAttribute('data-item-row'); row = row.nextElementSibling) {
                     items.push(row.querySelector('[data-item-select]'));
                 }
-                const closed = items.filter((el) => el.dataset.value === 'close').length;
-                const status = closed === 0 ? 'open' : (closed === items.length ? 'close' : 'partially_open');
+                const count = (value) => items.filter((el) => el.dataset.value === value).length;
+                const status = count('close') === items.length ? 'close'
+                    : (count('open') === items.length ? 'open' : 'partially_open');
 
                 target.dataset.value = status;
                 target.querySelector('[data-label]').textContent = labels[status];

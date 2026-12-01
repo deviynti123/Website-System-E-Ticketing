@@ -38,17 +38,18 @@ class TicketFinding extends Model
 
     /**
      * Status kategori dihitung dari status temuan di dalamnya:
-     * semua close = close, sebagian close = partially_open, belum ada yang close = open.
+     * semua close = close, semua open = open, selain itu (campuran atau ada yang partially_open) = partially_open.
      */
     public function statusFromItems(): string
     {
         $total  = $this->items->count();
         $closed = $this->items->where('status', TicketFindingItem::STATUS_CLOSE)->count();
+        $open   = $this->items->where('status', TicketFindingItem::STATUS_OPEN)->count();
 
         return match (true) {
             $total === 0       => $this->status,
-            $closed === 0      => self::STATUS_OPEN,
             $closed === $total => self::STATUS_CLOSE,
+            $open === $total   => self::STATUS_OPEN,
             default            => self::STATUS_PARTIALLY_OPEN,
         };
     }

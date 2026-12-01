@@ -65,11 +65,9 @@
 
         /* Dropdown status kustom (x-status-select) dan lencana status */
         .ss{position:relative;display:inline-block}
-        .ss-trigger,.ss-badge{display:inline-flex;align-items:center;gap:.5rem;box-sizing:border-box;width:9.5rem;padding:.34rem .8rem;border:1px solid;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap}
-        .ss-trigger [data-ss-label],.ss-badge [data-label]{flex:1;text-align:left}
-        .ss-badge::after{content:"";width:.75rem;height:.75rem;flex-shrink:0}
+        .ss-trigger,.ss-badge{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;width:9.5rem;padding:.34rem 1.5rem;border:1px solid;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap}
         .ss-trigger{cursor:pointer;font-family:inherit;transition:box-shadow .2s ease,filter .2s ease}
-        .ss-trigger svg{width:.75rem;height:.75rem;opacity:.7;transition:transform .2s ease}
+        .ss-trigger svg{position:absolute;right:.7rem;top:50%;margin-top:-.375rem;width:.75rem;height:.75rem;opacity:.7;transition:transform .2s ease}
         .ss-trigger[aria-expanded="true"] svg{transform:rotate(180deg)}
         .ss-trigger:hover{filter:brightness(.98);box-shadow:0 4px 10px -7px currentColor}
         .ss-trigger:focus-visible{outline:3px solid rgba(59,130,246,.4);outline-offset:2px}

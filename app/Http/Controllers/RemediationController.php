@@ -98,7 +98,7 @@ class RemediationController extends Controller
             'status'        => ['nullable', 'array'],
             'status.*'      => ['in:open,partially_open,close'],
             'item_status'   => ['nullable', 'array'],
-            'item_status.*' => ['in:open,close'],
+            'item_status.*' => ['in:open,partially_open,close'],
         ]);
 
         try {
