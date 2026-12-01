@@ -1,16 +1,15 @@
 import './sidebar.js';
 import './theme.js';
-import AOS from 'aos';
 import 'aos/dist/aos.css';
 import './sidebar-dropdown';
+import { initReveal } from './reveal.js';
 
-AOS.init({
-  duration: 800,
-  easing: 'ease-out-cubic',
-  offset: 100,
-  once: false,
-  mirror: true,   // elemen ikut beranimasi lagi saat di-scroll ke atas
-});
+// Animasi muncul saat scroll, aktif juga saat scroll ke atas (lihat reveal.js)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initReveal({ duration: 800 }));
+} else {
+  initReveal({ duration: 800 });
+}
 
 // ---------- Angka naik dari 0 (mandiri, tidak bergantung AOS) ----------
 const COUNT_MS = 1000; // naikkan = lebih pelan
