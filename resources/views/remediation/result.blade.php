@@ -95,7 +95,7 @@
                                 <tr data-category class="{{ $on ? 'bg-blue-50/70' : '' }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
-                                            <span class="rounded px-2 py-0.5 text-xs font-semibold {{ $on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500' }}">{{ $r['code'] }}</span>
+                                            <span class="rounded py-0.5 text-xs font-semibold {{ $on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500' }}" style="display:inline-block; min-width:2.9rem; text-align:center; font-variant-numeric:tabular-nums;">{{ $r['code'] }}</span>
                                             <div>
                                                 <p class="text-sm {{ $on ? 'font-semibold text-slate-900' : 'text-slate-500' }}">{{ $r['name'] }}</p>
                                                 <p class="text-xs text-slate-400">{{ $on ? $r['count'] . ' temuan' : 'Tidak ada temuan' }}</p>

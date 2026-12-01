@@ -65,7 +65,9 @@
 
         /* Dropdown status kustom (x-status-select) dan lencana status */
         .ss{position:relative;display:inline-block}
-        .ss-trigger,.ss-badge{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .75rem;border:1px solid;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap}
+        .ss-trigger,.ss-badge{display:inline-flex;align-items:center;gap:.5rem;box-sizing:border-box;width:9.5rem;padding:.34rem .8rem;border:1px solid;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap}
+        .ss-trigger [data-ss-label],.ss-badge [data-label]{flex:1;text-align:left}
+        .ss-badge::after{content:"";width:.75rem;height:.75rem;flex-shrink:0}
         .ss-trigger{cursor:pointer;font-family:inherit;transition:box-shadow .2s ease,filter .2s ease}
         .ss-trigger svg{width:.75rem;height:.75rem;opacity:.7;transition:transform .2s ease}
         .ss-trigger[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -73,26 +75,27 @@
         .ss-trigger:focus-visible{outline:3px solid rgba(59,130,246,.4);outline-offset:2px}
         .ss-dot{width:.5rem;height:.5rem;border-radius:9999px;background:currentColor;flex-shrink:0}
         .ss[data-value="open"] .ss-trigger,.ss-badge[data-value="open"]{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
-        .ss[data-value="partially_open"] .ss-trigger,.ss-badge[data-value="partially_open"]{color:#b45309;background:#fffbeb;border-color:#fde68a}
+        .ss[data-value="partially_open"] .ss-trigger,.ss-badge[data-value="partially_open"]{color:#a16207;background:#fefce8;border-color:#fde047}
         .ss[data-value="close"] .ss-trigger,.ss-badge[data-value="close"]{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
         .ss-menu{position:fixed;z-index:70;min-width:9.5rem;margin:0;padding:.35rem;list-style:none;background:#fff;border:1px solid #e2e8f0;border-radius:.9rem;box-shadow:0 20px 40px -14px rgba(15,23,42,.3),0 4px 10px -6px rgba(15,23,42,.16);opacity:0;transform:translateY(-4px) scale(.98);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
         .ss-menu[hidden]{display:none}
         .ss-menu.is-open{opacity:1;transform:none;pointer-events:auto}
         .ss-opt{display:flex;align-items:center;gap:.6rem;padding:.5rem .65rem;border-radius:.6rem;font-size:.8rem;font-weight:500;color:#334155;cursor:pointer;outline:none;transition:background-color .12s ease}
         .ss-opt:hover,.ss-opt:focus-visible{background:#f1f5f9}
-        .ss-opt[aria-selected="true"]{font-weight:600;color:#0f172a}
+        .ss-opt[aria-selected="true"]{font-weight:600;color:#1e3a8a;background:#eff6ff}
+        .ss-opt[aria-selected="true"]:hover,.ss-opt[aria-selected="true"]:focus-visible{background:#dbeafe}
         .ss-opt .ck{margin-left:auto;width:.85rem;height:.85rem;color:#2563eb;opacity:0}
         .ss-opt[aria-selected="true"] .ck{opacity:1}
         .ss-opt[data-value="open"] .ss-dot{color:#ea580c}
-        .ss-opt[data-value="partially_open"] .ss-dot{color:#d97706}
+        .ss-opt[data-value="partially_open"] .ss-dot{color:#eab308}
         .ss-opt[data-value="close"] .ss-dot{color:#059669}
         html.dark .ss[data-value="open"] .ss-trigger,html.dark .ss-badge[data-value="open"]{color:#fdba74;background:rgba(234,88,12,.15);border-color:rgba(234,88,12,.4)}
-        html.dark .ss[data-value="partially_open"] .ss-trigger,html.dark .ss-badge[data-value="partially_open"]{color:#fcd34d;background:rgba(217,119,6,.15);border-color:rgba(217,119,6,.4)}
+        html.dark .ss[data-value="partially_open"] .ss-trigger,html.dark .ss-badge[data-value="partially_open"]{color:#fde047;background:rgba(234,179,8,.14);border-color:rgba(234,179,8,.4)}
         html.dark .ss[data-value="close"] .ss-trigger,html.dark .ss-badge[data-value="close"]{color:#6ee7b7;background:rgba(5,150,105,.15);border-color:rgba(5,150,105,.4)}
         html.dark .ss-menu{background:#111827;border-color:#1f2a3d;box-shadow:0 20px 40px -14px rgba(0,0,0,.7)}
         html.dark .ss-opt{color:#cbd5e1}
         html.dark .ss-opt:hover,html.dark .ss-opt:focus-visible{background:#1e293b}
-        html.dark .ss-opt[aria-selected="true"]{color:#f8fafc}
+        html.dark .ss-opt[aria-selected="true"]{color:#bfdbfe;background:rgba(59,130,246,.18)}
         @media (prefers-reduced-motion:reduce){.ss-menu,.ss-trigger svg,.ss-trigger{transition:none}}
 
         /* Animasi muncul saat scroll (dua arah). Pemicunya ada di skrip akhir halaman ini. */
