@@ -1,15 +1,8 @@
 import './sidebar.js';
 import './theme.js';
-import 'aos/dist/aos.css';
 import './sidebar-dropdown';
-import { initReveal } from './reveal.js';
 
-// Animasi muncul saat scroll, aktif juga saat scroll ke atas (lihat reveal.js)
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => initReveal({ duration: 800 }));
-} else {
-  initReveal({ duration: 800 });
-}
+// Animasi muncul saat scroll ada di layout (components/layouts/app.blade.php), tidak perlu build.
 
 // ---------- Angka naik dari 0 (mandiri, tidak bergantung AOS) ----------
 const COUNT_MS = 1000; // naikkan = lebih pelan

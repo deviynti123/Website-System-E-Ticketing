@@ -21,6 +21,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}
+        /* Animasi muncul saat scroll (dua arah). Pemicunya ada di skrip akhir halaman ini. */
+        [data-reveal]{opacity:0;transition:opacity .8s cubic-bezier(.215,.61,.355,1),transform .8s cubic-bezier(.215,.61,.355,1);transition-delay:0s}
+        [data-reveal="fade-up"]{transform:translate3d(0,40px,0)}
+        [data-reveal="fade-down"]{transform:translate3d(0,-40px,0)}
+        [data-reveal="fade-left"]{transform:translate3d(40px,0,0)}
+        [data-reveal="fade-right"]{transform:translate3d(-40px,0,0)}
+        [data-reveal].aos-animate{opacity:1;transform:none;transition-delay:var(--rv-delay,0s)}
+        @media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}}
         @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
         .toast-in{animation:toast-in .2s ease-out}
         @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -116,6 +124,44 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeDropdowns();
     });
+</script>
+<script>
+    // ---------- Animasi muncul saat scroll, dua arah (turun dan naik) ----------
+    // Atribut data-aos pada elemen diubah jadi data-reveal supaya tidak diproses AOS lama,
+    // lalu IntersectionObserver menambah/melepas kelas aos-animate setiap kali elemen
+    // masuk atau keluar layar. data-aos-once="true" = hanya sekali.
+    (function () {
+        var items = Array.prototype.slice.call(document.querySelectorAll('[data-aos]'));
+        if (!items.length) return;
+
+        items.forEach(function (el) {
+            el.setAttribute('data-reveal', el.getAttribute('data-aos') || 'fade');
+            el.removeAttribute('data-aos');
+            var delay = parseInt(el.getAttribute('data-aos-delay'), 10);
+            if (delay) el.style.setProperty('--rv-delay', delay + 'ms');
+        });
+
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce || !('IntersectionObserver' in window)) {
+            items.forEach(function (el) { el.classList.add('aos-animate'); });
+            return;
+        }
+
+        var SHOW = 0.08;
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                var once = e.target.getAttribute('data-aos-once') === 'true';
+                if (e.intersectionRatio >= SHOW) {
+                    e.target.classList.add('aos-animate');
+                    if (once) io.unobserve(e.target);
+                } else if (!once) {
+                    e.target.classList.remove('aos-animate');
+                }
+            });
+        }, { threshold: [SHOW], rootMargin: '0px 0px -6% 0px' });
+
+        items.forEach(function (el) { io.observe(el); });
+    })();
 </script>
 @stack('scripts')
 </body>

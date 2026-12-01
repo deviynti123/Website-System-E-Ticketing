@@ -12,7 +12,7 @@
     stroke-dasharray: var(--arc) 157;
     transition: stroke-dasharray 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
 }
-[data-aos]:not(.aos-animate) .gauge-fill {
+[data-reveal]:not(.aos-animate) .gauge-fill {
     stroke-dasharray: 0 157;
 }
 
