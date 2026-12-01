@@ -245,7 +245,9 @@
                             $visibleFound = array_slice($found, 0, 3, true);
                             $hiddenFound  = array_slice($found, 3, null, true);
                             $incidentType = $ticket['incident_type'] ?? null;
-                            $totalFound = $svcKey === 'pentest' ? array_sum($found) : ($incidentType ? 1 : 0);
+                            // Total temuan dari hasil analisis. Tiket insiden yang belum dianalisis dihitung 1 (jenis yang dilaporkan).
+                            $analysed   = in_array($ticket['stage'] ?? '', ['remediation', 'verification', 'closed'], true);
+                            $totalFound = array_sum($found) ?: ($svcKey === 'incident' && $incidentType && ! $analysed ? 1 : 0);
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
                         @endphp
                         <tr data-service="{{ $svcKey }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
