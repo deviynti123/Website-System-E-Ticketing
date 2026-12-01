@@ -50,6 +50,51 @@
         html.dark .btn-row--ghost:hover{background:#1e293b;color:#f8fafc}
         html.dark .btn-row--ghost:hover .ico{background:#334155}
         @media (prefers-reduced-motion:reduce){.btn-row,.btn-row .ico,.btn-row--solid::after{transition:none}.btn-row:hover{transform:none}}
+        /* Tombol utama (btn-cta) dan tombol sekunder (btn-ghost) */
+        .btn-cta{display:inline-flex;align-items:center;gap:.6rem;flex-shrink:0;padding:.6rem 1.2rem .6rem .7rem;border:0;border-radius:.9rem;font:inherit;font-size:.875rem;font-weight:600;letter-spacing:.01em;color:#fff;text-decoration:none;cursor:pointer;background:linear-gradient(135deg,#3b82f6 0%,#2563eb 55%,#1d4ed8 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 18px -8px rgba(37,99,235,.75);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+        .btn-cta .ic{display:grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:9999px;background:rgba(255,255,255,.22);transition:transform .3s ease,background-color .2s ease}
+        .btn-cta:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 14px 26px -10px rgba(37,99,235,.85)}
+        .btn-cta:hover .ic{transform:rotate(90deg);background:rgba(255,255,255,.32)}
+        .btn-cta:active{transform:translateY(0);filter:brightness(.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -6px rgba(37,99,235,.8)}
+        .btn-cta:focus-visible,.btn-ghost:focus-visible{outline:3px solid rgba(59,130,246,.45);outline-offset:2px}
+        .btn-ghost{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.1rem;border:1px solid #e2e8f0;border-radius:.9rem;font:inherit;font-size:.875rem;font-weight:600;color:#475569;background:#fff;text-decoration:none;cursor:pointer;transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease,transform .2s ease}
+        .btn-ghost:hover{background:#f8fafc;border-color:#cbd5e1;color:#0f172a;box-shadow:0 6px 12px -9px rgba(15,23,42,.45);transform:translateY(-1px)}
+        html.dark .btn-ghost{background:transparent;border-color:#334155;color:#cbd5e1}
+        html.dark .btn-ghost:hover{background:#1e293b;color:#f8fafc}
+        @media (prefers-reduced-motion:reduce){.btn-cta,.btn-cta .ic,.btn-ghost{transition:none}.btn-cta:hover,.btn-ghost:hover{transform:none}}
+
+        /* Dropdown status kustom (x-status-select) dan lencana status */
+        .ss{position:relative;display:inline-block}
+        .ss-trigger,.ss-badge{display:inline-flex;align-items:center;gap:.45rem;padding:.32rem .75rem;border:1px solid;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap}
+        .ss-trigger{cursor:pointer;font-family:inherit;transition:box-shadow .2s ease,filter .2s ease}
+        .ss-trigger svg{width:.75rem;height:.75rem;opacity:.7;transition:transform .2s ease}
+        .ss-trigger[aria-expanded="true"] svg{transform:rotate(180deg)}
+        .ss-trigger:hover{filter:brightness(.98);box-shadow:0 4px 10px -7px currentColor}
+        .ss-trigger:focus-visible{outline:3px solid rgba(59,130,246,.4);outline-offset:2px}
+        .ss-dot{width:.5rem;height:.5rem;border-radius:9999px;background:currentColor;flex-shrink:0}
+        .ss[data-value="open"] .ss-trigger,.ss-badge[data-value="open"]{color:#c2410c;background:#fff7ed;border-color:#fed7aa}
+        .ss[data-value="partially_open"] .ss-trigger,.ss-badge[data-value="partially_open"]{color:#b45309;background:#fffbeb;border-color:#fde68a}
+        .ss[data-value="close"] .ss-trigger,.ss-badge[data-value="close"]{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
+        .ss-menu{position:fixed;z-index:70;min-width:9.5rem;margin:0;padding:.35rem;list-style:none;background:#fff;border:1px solid #e2e8f0;border-radius:.9rem;box-shadow:0 20px 40px -14px rgba(15,23,42,.3),0 4px 10px -6px rgba(15,23,42,.16);opacity:0;transform:translateY(-4px) scale(.98);pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+        .ss-menu[hidden]{display:none}
+        .ss-menu.is-open{opacity:1;transform:none;pointer-events:auto}
+        .ss-opt{display:flex;align-items:center;gap:.6rem;padding:.5rem .65rem;border-radius:.6rem;font-size:.8rem;font-weight:500;color:#334155;cursor:pointer;outline:none;transition:background-color .12s ease}
+        .ss-opt:hover,.ss-opt:focus-visible{background:#f1f5f9}
+        .ss-opt[aria-selected="true"]{font-weight:600;color:#0f172a}
+        .ss-opt .ck{margin-left:auto;width:.85rem;height:.85rem;color:#2563eb;opacity:0}
+        .ss-opt[aria-selected="true"] .ck{opacity:1}
+        .ss-opt[data-value="open"] .ss-dot{color:#ea580c}
+        .ss-opt[data-value="partially_open"] .ss-dot{color:#d97706}
+        .ss-opt[data-value="close"] .ss-dot{color:#059669}
+        html.dark .ss[data-value="open"] .ss-trigger,html.dark .ss-badge[data-value="open"]{color:#fdba74;background:rgba(234,88,12,.15);border-color:rgba(234,88,12,.4)}
+        html.dark .ss[data-value="partially_open"] .ss-trigger,html.dark .ss-badge[data-value="partially_open"]{color:#fcd34d;background:rgba(217,119,6,.15);border-color:rgba(217,119,6,.4)}
+        html.dark .ss[data-value="close"] .ss-trigger,html.dark .ss-badge[data-value="close"]{color:#6ee7b7;background:rgba(5,150,105,.15);border-color:rgba(5,150,105,.4)}
+        html.dark .ss-menu{background:#111827;border-color:#1f2a3d;box-shadow:0 20px 40px -14px rgba(0,0,0,.7)}
+        html.dark .ss-opt{color:#cbd5e1}
+        html.dark .ss-opt:hover,html.dark .ss-opt:focus-visible{background:#1e293b}
+        html.dark .ss-opt[aria-selected="true"]{color:#f8fafc}
+        @media (prefers-reduced-motion:reduce){.ss-menu,.ss-trigger svg,.ss-trigger{transition:none}}
+
         /* Animasi muncul saat scroll (dua arah). Pemicunya ada di skrip akhir halaman ini. */
         [data-reveal]{opacity:0;transition:opacity .8s cubic-bezier(.215,.61,.355,1),transform .8s cubic-bezier(.215,.61,.355,1);transition-delay:0s}
         [data-reveal="fade-up"]{transform:translate3d(0,40px,0)}
@@ -190,6 +235,97 @@
         }, { threshold: [SHOW], rootMargin: '0px 0px -6% 0px' });
 
         items.forEach(function (el) { io.observe(el); });
+    })();
+</script>
+<script>
+    // ---------- Dropdown status kustom (x-status-select) ----------
+    (function () {
+        var current = null;
+
+        function trigger(ss) { return ss.querySelector('[data-ss-trigger]'); }
+        function menuOf(ss) { return ss._menu || (ss._menu = ss.querySelector('.ss-menu')); }
+
+        function place(ss) {
+            var t = trigger(ss), m = menuOf(ss), r = t.getBoundingClientRect();
+            m.style.minWidth = Math.max(r.width, 152) + 'px';
+            m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+            var h = m.offsetHeight, below = r.bottom + 6, above = r.top - 6 - h;
+            var up = below + h > window.innerHeight - 8 && above > 8;
+            m.style.top = (up ? above : below) + 'px';
+            m.style.transformOrigin = up ? 'bottom left' : 'top left';
+        }
+
+        function open(ss) {
+            close(false);
+            var m = menuOf(ss);
+            document.body.appendChild(m);
+            m._ss = ss;
+            m.hidden = false;
+            place(ss);
+            requestAnimationFrame(function () { m.classList.add('is-open'); });
+            trigger(ss).setAttribute('aria-expanded', 'true');
+            current = ss;
+            var sel = m.querySelector('[aria-selected="true"]') || m.querySelector('.ss-opt');
+            if (sel) sel.focus({ preventScroll: true });
+        }
+
+        function close(restoreFocus) {
+            if (!current) return;
+            var ss = current, m = menuOf(ss);
+            current = null;
+            m.classList.remove('is-open');
+            trigger(ss).setAttribute('aria-expanded', 'false');
+            setTimeout(function () { if (!m.classList.contains('is-open')) m.hidden = true; }, 170);
+            if (restoreFocus) trigger(ss).focus({ preventScroll: true });
+        }
+
+        function choose(ss, opt) {
+            var input = ss.querySelector('[data-ss-input]');
+            var changed = input.value !== opt.dataset.value;
+            input.value = opt.dataset.value;
+            ss.dataset.value = opt.dataset.value;
+            ss.querySelector('[data-ss-label]').textContent = opt.dataset.label;
+            menuOf(ss).querySelectorAll('.ss-opt').forEach(function (o) {
+                o.setAttribute('aria-selected', o === opt ? 'true' : 'false');
+            });
+            if (changed) input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        document.addEventListener('click', function (e) {
+            var t = e.target.closest && e.target.closest('[data-ss-trigger]');
+            if (t) {
+                var ss = t.closest('[data-ss]');
+                if (current === ss) close(false); else open(ss);
+                return;
+            }
+            var opt = e.target.closest && e.target.closest('.ss-opt');
+            if (opt && opt.parentNode._ss) {
+                choose(opt.parentNode._ss, opt);
+                close(true);
+                return;
+            }
+            if (current && !(e.target.closest && e.target.closest('.ss-menu'))) close(false);
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (!current) {
+                var t = e.target.closest && e.target.closest('[data-ss-trigger]');
+                if (t && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); open(t.closest('[data-ss]')); }
+                return;
+            }
+            var m = menuOf(current), opts = Array.prototype.slice.call(m.querySelectorAll('.ss-opt'));
+            var i = opts.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); close(true); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+            else if (e.key === 'Home') { e.preventDefault(); opts[0].focus(); }
+            else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1].focus(); }
+            else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); choose(current, opts[i]); close(true); }
+            else if (e.key === 'Tab') { close(false); }
+        });
+
+        window.addEventListener('scroll', function (e) { if (current && !(e.target.closest && e.target.closest('.ss-menu'))) close(false); }, true);
+        window.addEventListener('resize', function () { close(false); });
     })();
 </script>
 @stack('scripts')

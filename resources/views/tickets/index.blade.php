@@ -36,31 +36,12 @@
 
         /* Hover halus */
         #ticketBody tr[data-status] { transition: background-color .2s ease; }
-        /* Tombol utama "Pengajuan Tiket" */
-        .btn-cta {
-            display: inline-flex; align-items: center; gap: .6rem; flex-shrink: 0;
-            padding: .6rem 1.2rem .6rem .7rem; border-radius: .9rem;
-            font-size: .875rem; font-weight: 600; letter-spacing: .01em; color: #fff; text-decoration: none;
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 18px -8px rgba(37,99,235,.75);
-            transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
-        }
-        .btn-cta .ic {
-            display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 9999px;
-            background: rgba(255,255,255,.22); transition: transform .3s ease, background-color .2s ease;
-        }
-        .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.06);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 14px 26px -10px rgba(37,99,235,.85); }
-        .btn-cta:hover .ic { transform: rotate(90deg); background: rgba(255,255,255,.32); }
-        .btn-cta:active { transform: translateY(0); filter: brightness(.97);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 10px -6px rgba(37,99,235,.8); }
-        .btn-cta:focus-visible { outline: 3px solid rgba(59,130,246,.45); outline-offset: 2px; }
         #ticketTabs button { transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
         #ticketPager button { transition: background-color .2s ease; }
 
         @media (prefers-reduced-motion: reduce) {
             .fade-row, .sk { animation: none !important; }
-            .fade-soft, .btn-cta, .btn-cta .ic { transition: none !important; }
+            .fade-soft { transition: none !important; }
         }
     </style>
 

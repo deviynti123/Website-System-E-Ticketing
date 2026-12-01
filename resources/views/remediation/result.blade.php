@@ -105,16 +105,13 @@
                                     <td class="px-5 py-3 text-center">
                                         @if ($hasItems)
                                             {{-- Status kategori dihitung dari status temuan di bawahnya --}}
-                                            <span data-category-badge class="{{ $base }} {{ $tone[$r['status']] }}">{{ $labels[$r['status']] }}</span>
+                                            <span class="ss-badge" data-value="{{ $r['status'] }}" data-category-badge>
+                                                <span class="ss-dot"></span><span data-label>{{ $labels[$r['status']] }}</span>
+                                            </span>
                                         @elseif ($on)
-                                            <select name="status[{{ $r['code'] }}]" data-status-select
-                                                    class="{{ $base }} {{ $tone[$r['status']] }} cursor-pointer appearance-none text-center">
-                                                @foreach ($labels as $val => $text)
-                                                    <option value="{{ $val }}" @selected($r['status'] === $val)>{{ $text }}</option>
-                                                @endforeach
-                                            </select>
+                                            <x-status-select name="status[{{ $r['code'] }}]" :value="$r['status']" :options="$labels" />
                                         @else
-                                            <span class="{{ $base }} {{ $tone['close'] }}">close</span>
+                                            <span class="ss-badge" data-value="close"><span class="ss-dot"></span>close</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -127,12 +124,8 @@
                                                 <span class="text-xs text-slate-400">({{ $item['count'] }})</span>
                                             </td>
                                             <td class="px-5 py-2 text-center">
-                                                <select name="item_status[{{ $item['id'] }}]" data-status-select data-item-select
-                                                        class="{{ $base }} {{ $tone[$item['status']] }} cursor-pointer appearance-none text-center">
-                                                    @foreach (['open' => 'open', 'close' => 'close'] as $val => $text)
-                                                        <option value="{{ $val }}" @selected($item['status'] === $val)>{{ $text }}</option>
-                                                    @endforeach
-                                                </select>
+                                                <x-status-select name="item_status[{{ $item['id'] }}]" :value="$item['status']"
+                                                                 :options="['open' => 'open', 'close' => 'close']" data-item-select />
                                             </td>
                                         </tr>
                                     @endforeach
@@ -149,10 +142,11 @@
             </div>
 
             <div class="flex items-center justify-end gap-2 border-t border-slate-100 p-5">
-                <a href="{{ route('analysis.show', $ticketId) }}"
-                   class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Batal</a>
-                <button type="submit"
-                        class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700">
+                <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
+                <button type="submit" class="btn-cta">
+                    <span class="ic">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+                    </span>
                     Simpan penentuan kerentanan
                 </button>
             </div>
@@ -162,9 +156,6 @@
     @push('scripts')
     <script>
         (() => {
-            const base   = @js($base . ' cursor-pointer appearance-none text-center');
-            const badge  = @js($base);
-            const tone   = @js($tone);
             const labels = @js($labels);
 
             // Status kategori dihitung dari temuan di bawahnya: semua close, sebagian close, atau belum ada
@@ -172,26 +163,24 @@
                 const target = category.querySelector('[data-category-badge]');
                 if (!target) return;
 
-                const selects = [];
+                const items = [];
                 for (let row = category.nextElementSibling; row && row.hasAttribute('data-item-row'); row = row.nextElementSibling) {
-                    selects.push(row.querySelector('[data-item-select]'));
+                    items.push(row.querySelector('[data-item-select]'));
                 }
-                const closed = selects.filter((s) => s.value === 'close').length;
-                const status = closed === 0 ? 'open' : (closed === selects.length ? 'close' : 'partially_open');
+                const closed = items.filter((el) => el.dataset.value === 'close').length;
+                const status = closed === 0 ? 'open' : (closed === items.length ? 'close' : 'partially_open');
 
-                target.className = badge + ' ' + tone[status];
-                target.textContent = labels[status];
+                target.dataset.value = status;
+                target.querySelector('[data-label]').textContent = labels[status];
             }
 
-            document.querySelectorAll('[data-status-select]').forEach((s) => {
-                s.addEventListener('change', () => {
-                    s.className = base + ' ' + tone[s.value];
-                    if (s.hasAttribute('data-item-select')) {
-                        let row = s.closest('tr');
-                        while (row && !row.hasAttribute('data-category')) row = row.previousElementSibling;
-                        if (row) updateCategory(row);
-                    }
-                });
+            document.addEventListener('change', (e) => {
+                const select = e.target.closest && e.target.closest('[data-item-select]');
+                if (!select) return;
+
+                let row = select.closest('tr');
+                while (row && !row.hasAttribute('data-category')) row = row.previousElementSibling;
+                if (row) updateCategory(row);
             });
         })();
     </script>
