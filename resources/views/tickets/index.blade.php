@@ -36,8 +36,6 @@
 
         /* Hover halus */
         #ticketBody tr[data-status] { transition: background-color .2s ease; }
-        .btn-action { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
-        .btn-action:hover { transform: translateY(-2px); box-shadow: 0 6px 14px -4px rgba(37, 99, 235, .55); }
         /* Tombol utama "Pengajuan Tiket" */
         .btn-cta {
             display: inline-flex; align-items: center; gap: .6rem; flex-shrink: 0;
@@ -62,7 +60,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             .fade-row, .sk { animation: none !important; }
-            .fade-soft, .btn-action, .btn-cta, .btn-cta .ic { transition: none !important; }
+            .fade-soft, .btn-cta, .btn-cta .ic { transition: none !important; }
         }
     </style>
 
@@ -176,8 +174,19 @@
                             </td>
 
                             <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
-                                <a href="{{ $ticket['url'] ?? '#' }}" style="width:7rem"
-                                   class="btn-action inline-flex items-center justify-center whitespace-nowrap rounded-md bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">{{ $actionLabel[$st] ?? 'Lihat' }}</a>
+                                @php
+                                    $rowBtn = ['open' => 'soft', 'ongoing' => 'solid'][$st] ?? 'ghost';
+                                @endphp
+                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--{{ $rowBtn }} {{ $rowBtn === 'ghost' ? '' : 'has-arrow' }}">
+                                    <span>{{ $actionLabel[$st] ?? 'Lihat' }}</span>
+                                    <span class="ico">
+                                        @if ($rowBtn === 'ghost')
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        @else
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                                        @endif
+                                    </span>
+                                </a>
                             </td>
                         </tr>
                     @endforeach

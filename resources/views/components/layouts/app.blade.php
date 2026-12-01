@@ -21,6 +21,35 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}
+        /* Tombol aksi di tabel: .btn-row--solid (Lanjutkan), --soft (Tinjau), --ghost (Lihat) */
+        .btn-row{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:space-between;gap:.55rem;width:7.6rem;padding:.3rem .35rem .3rem 1rem;border:1px solid transparent;border-radius:9999px;font-size:.78rem;font-weight:600;line-height:1.2;white-space:nowrap;text-decoration:none;transition:transform .2s ease,box-shadow .25s ease,background-color .2s ease,color .2s ease,border-color .2s ease,filter .2s ease}
+        .btn-row .ico{display:grid;place-items:center;width:1.45rem;height:1.45rem;border-radius:9999px;flex-shrink:0;transition:transform .25s ease,background-color .2s ease}
+        .btn-row .ico svg{width:.8rem;height:.8rem}
+        .btn-row:hover{transform:translateY(-1px)}
+        .btn-row:active{transform:translateY(0)}
+        .btn-row.has-arrow:hover .ico{transform:translateX(2px)}
+        .btn-row:focus-visible{outline:3px solid rgba(59,130,246,.45);outline-offset:2px}
+        .btn-row--solid{color:#fff;background:linear-gradient(135deg,#3b82f6 0%,#2563eb 60%,#1d4ed8 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 12px -6px rgba(37,99,235,.75)}
+        .btn-row--solid .ico{background:rgba(255,255,255,.22)}
+        .btn-row--solid::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-125%);transition:transform .65s ease}
+        .btn-row--solid:hover{filter:brightness(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 10px 18px -8px rgba(37,99,235,.9)}
+        .btn-row--solid:hover::after{transform:translateX(125%)}
+        .btn-row--soft{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+        .btn-row--soft .ico{background:#dbeafe}
+        .btn-row--soft:hover{background:#e0edff;border-color:#93c5fd;box-shadow:0 6px 12px -8px rgba(37,99,235,.6)}
+        .btn-row--soft:hover .ico{background:#bfdbfe}
+        .btn-row--ghost{color:#475569;background:#fff;border-color:#e2e8f0}
+        .btn-row--ghost .ico{background:#f1f5f9}
+        .btn-row--ghost:hover{background:#f8fafc;border-color:#cbd5e1;color:#0f172a;box-shadow:0 6px 12px -9px rgba(15,23,42,.45)}
+        .btn-row--ghost:hover .ico{background:#e2e8f0}
+        html.dark .btn-row--soft{color:#93c5fd;background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.35)}
+        html.dark .btn-row--soft .ico{background:rgba(59,130,246,.28)}
+        html.dark .btn-row--soft:hover{background:rgba(59,130,246,.25)}
+        html.dark .btn-row--ghost{color:#cbd5e1;background:transparent;border-color:#334155}
+        html.dark .btn-row--ghost .ico{background:#1e293b}
+        html.dark .btn-row--ghost:hover{background:#1e293b;color:#f8fafc}
+        html.dark .btn-row--ghost:hover .ico{background:#334155}
+        @media (prefers-reduced-motion:reduce){.btn-row,.btn-row .ico,.btn-row--solid::after{transition:none}.btn-row:hover{transform:none}}
         /* Animasi muncul saat scroll (dua arah). Pemicunya ada di skrip akhir halaman ini. */
         [data-reveal]{opacity:0;transition:opacity .8s cubic-bezier(.215,.61,.355,1),transform .8s cubic-bezier(.215,.61,.355,1);transition-delay:0s}
         [data-reveal="fade-up"]{transform:translate3d(0,40px,0)}

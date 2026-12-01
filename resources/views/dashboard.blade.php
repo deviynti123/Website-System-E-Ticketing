@@ -263,8 +263,10 @@
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
 
                             <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
-                                <a href="{{ $ticket['url'] ?? '#' }}" style="width:6rem"
-                                   class="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Lihat</a>
+                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--soft has-arrow" style="width:7rem;">
+                                    <span>Lihat</span>
+                                    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                                </a>
                             </td>
                         </tr>
                     @endforeach
