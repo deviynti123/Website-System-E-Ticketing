@@ -5,7 +5,7 @@ import 'aos/dist/aos.css';
 import './sidebar-dropdown';
 
 AOS.init({
-  duration: 1600,
+  duration: 800,
   easing: 'ease-out-cubic',
   offset: 100,
   once: false,
@@ -13,7 +13,7 @@ AOS.init({
 });
 
 // ---------- Angka naik dari 0 (mandiri, tidak bergantung AOS) ----------
-const COUNT_MS = 1400; // naikkan = lebih pelan
+const COUNT_MS = 1000; // naikkan = lebih pelan
 
 function initCounters() {
   const els = document.querySelectorAll('[data-count]');

@@ -1,7 +1,7 @@
 /* bar OWASP terisi saat card muncul */
 .bar-fill {
     width: 0;
-    transition: width 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.6s;
+    transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
 }
 .aos-animate .bar-fill {
     width: var(--w);
@@ -10,7 +10,7 @@
 /* gauge SLA terisi saat card muncul */
 .gauge-fill {
     stroke-dasharray: var(--arc) 157;
-    transition: stroke-dasharray 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.6s;
+    transition: stroke-dasharray 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
 }
 [data-aos]:not(.aos-animate) .gauge-fill {
     stroke-dasharray: 0 157;
@@ -18,7 +18,7 @@
 
 /* card terangkat saat di-hover */
 .card-hover {
-    transition: translate 0.4s ease, box-shadow 0.4s ease;
+    transition: translate 0.3s ease, box-shadow 0.3s ease;
 }
 .card-hover:hover {
     translate: 0 -4px;

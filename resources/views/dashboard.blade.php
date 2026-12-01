@@ -115,8 +115,9 @@
             ['On Going',          $stats['ongoing'], 'bg-amber-50 text-amber-600',    'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
             ['Closed',            $stats['closed'],  'bg-red-50 text-red-500',        'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9 12h6'],
         ] as [$label, $value, $tone, $icon])
-            <div class="card-hover rounded-xl border border-slate-200 bg-white p-6"
-                 data-aos="fade-up" data-aos-delay="{{ $loop->index * 250 }}">
+            {{-- Animasi masuk (AOS) di pembungkus, efek hover di kartu dalam, supaya transisinya tidak saling mengganggu --}}
+            <div data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
+            <div class="card-hover rounded-xl border border-slate-200 bg-white p-6" style="height:100%;">
                 <div class="flex items-start justify-between">
                     <p class="text-sm text-slate-500">{{ $label }}</p>
                     <span class="w-8 h-8 rounded-lg grid place-items-center {{ $tone }}">
@@ -124,6 +125,7 @@
                     </span>
                 </div>
                 <p class="mt-3 text-3xl font-bold text-slate-900" data-count="{{ $value }}">{{ $value }}</p>
+            </div>
             </div>
         @endforeach
     </div>
