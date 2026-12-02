@@ -273,6 +273,10 @@
                 </div>
             </form>
 
+            @if ($ticketModel)
+                <x-ticket-files :ticket="$ticketModel" />
+            @endif
+
         @endif
     </div>
 
