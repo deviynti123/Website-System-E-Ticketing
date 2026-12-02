@@ -14,10 +14,20 @@
 @endphp
 
 <x-layouts.app title="Pengajuan Tiket Uji Penetrasi">
-    <div data-aos="fade-down" data-aos-once="true">
-        <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
-        <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-        <p class="text-sm text-slate-500">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+    <div data-aos="fade-down" data-aos-once="true" style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+        <div>
+            <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
+            <p class="text-sm text-slate-500">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+        </div>
+
+        {{-- Hanya untuk pengembangan: mengisi formulir dengan data contoh --}}
+        @if (app()->environment('local'))
+            <button type="button" id="fillDummy" class="btn-ghost" title="Hanya muncul di lingkungan local">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16Z"/></svg>
+                Isi data contoh
+            </button>
+        @endif
     </div>
 
     {{-- The stepper and every section badge are updated live by the script at the bottom --}}
@@ -98,6 +108,69 @@
             </button>
         </div>
     </form>
+
+    @if (app()->environment('local'))
+        @push('scripts')
+        <script>
+            // Mengisi formulir dengan data contoh dan melampirkan dua PDF contoh (hanya lingkungan local).
+            document.getElementById('fillDummy')?.addEventListener('click', () => {
+                const form = document.getElementById('ticketForm');
+                const pick = (list) => list[Math.floor(Math.random() * list.length)];
+                const digits = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+                const ymd = (offsetDays) => {
+                    const d = new Date(); d.setDate(d.getDate() + offsetDays);
+                    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                };
+                const set = (name, value) => {
+                    const el = form.elements[name];
+                    if (!el) return;
+                    el.value = value;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+
+                const org = pick([
+                    ['Dinas Komunikasi dan Informatika', 'diskominfo'],
+                    ['Badan Pendapatan Daerah', 'bapenda'],
+                    ['Dinas Kesehatan', 'dinkes'],
+                    ['Dinas Pendidikan', 'disdik'],
+                    ['RSUD Contoh Daerah', 'rsud'],
+                ]);
+                const person = pick(['Budi Santoso', 'Siti Rahmawati', 'Andi Pratama', 'Dewi Lestari', 'Rizky Maulana']);
+
+                set('institution_name', org[0]);
+                set('pic_name', person);
+                set('pic_email', person.split(' ')[0].toLowerCase() + '@' + org[1] + '.go.id');
+                set('pic_phone', '08' + pick(['12', '13', '21', '52', '57']) + digits(8));
+
+                const teams = [...form.elements['team'].options].map((o) => o.value).filter(Boolean);
+                set('team', pick(teams));
+                set('team_email', 'tim.penguji@csirt.test');
+                set('start_date', ymd(1));
+                set('end_date', ymd(7));
+
+                const pdf = (title, name) => new File([
+                    '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+                    + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n'
+                    + '4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 70 Td (' + title + ') Tj ET\nendstream endobj\n'
+                    + '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF',
+                ], name, { type: 'application/pdf' });
+
+                [['nda_file', pdf('Dokumen NDA Contoh', 'NDA-Contoh.pdf')], ['letter_file', pdf('Surat Permohonan Contoh', 'Surat-Permohonan-Contoh.pdf')]]
+                    .forEach(([name, file]) => {
+                        const input = form.elements[name];
+                        if (!input) return;
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        input.files = dt.files;
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+
+                form.dispatchEvent(new Event('formstate'));
+            });
+        </script>
+        @endpush
+    @endif
 
     @push('scripts')
     <script>
