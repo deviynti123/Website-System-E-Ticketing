@@ -32,6 +32,7 @@ class RemediationController extends Controller
             'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
             'report'   => $this->latestReport($model),
+            'ticketModel' => $this->withHistory($model),
         ]);
     }
 
@@ -87,6 +88,7 @@ class RemediationController extends Controller
             'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
             'report'   => $this->latestReport($model),
+            'ticketModel' => $this->withHistory($model),
         ]);
     }
 
@@ -118,6 +120,12 @@ class RemediationController extends Controller
             : 'Hasil verifikasi disimpan. Persyaratan belum terpenuhi, instansi perlu mengunggah perbaikan ulang.';
 
         return redirect()->route('remediation.result', $model->code)->with('status', $message);
+    }
+
+    /** Tiket beserta berkas dan riwayatnya, untuk panel "Dokumen dan Riwayat". */
+    private function withHistory(Ticket $ticket): Ticket
+    {
+        return $ticket->load(['documents', 'remediationReports.submitter', 'activities.user']);
     }
 
     private function findModel(string $code): Ticket

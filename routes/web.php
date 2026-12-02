@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketFileController;
 use App\Http\Controllers\TicketListController;
 use App\Http\Controllers\VulnerabilityAnalysisController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/perbaikan-kerentanan/{ticket}', [RemediationController::class, 'store'])->name('remediation.store');
     Route::get('/hasil-verifikasi/{ticket?}', [RemediationController::class, 'result'])->name('remediation.result');
     Route::put('/hasil-verifikasi/{ticket}', [RemediationController::class, 'verify'])->name('remediation.verify');
+
+    // Buka / unduh berkas yang pernah diunggah (dokumen pengajuan dan laporan perbaikan)
+    Route::get('/tiket/{ticket}/dokumen/{document}', [TicketFileController::class, 'document'])->whereNumber('document')->name('files.document');
+    Route::get('/tiket/{ticket}/laporan-perbaikan/{report}', [TicketFileController::class, 'report'])->whereNumber('report')->name('files.report');
 
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');

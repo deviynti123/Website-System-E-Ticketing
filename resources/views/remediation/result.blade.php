@@ -154,6 +154,8 @@
                 </button>
             </div>
         </form>
+
+        <x-ticket-files :ticket="$ticketModel" />
     </div>
 
     @push('scripts')
