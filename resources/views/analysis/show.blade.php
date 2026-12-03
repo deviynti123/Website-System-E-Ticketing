@@ -356,17 +356,6 @@
                 if (e.target.matches('[data-count]')) refresh();
             });
 
-            // Kirim hasil: kategori tanpa centang dianggap aman, minta konfirmasi dulu
-            form.addEventListener('submit', (e) => {
-                const action = e.submitter && e.submitter.value;
-                if (action !== 'continue') return;
-
-                const safe = cats.filter((cat) => picked(cat).length === 0).length;
-                const msg = 'Kirim hasil analisis?\n\n' + safe + ' kategori tanpa centang akan dianggap AMAN.\n'
-                    + 'Setelah dikirim, analisis tidak bisa diubah lagi.';
-                if (!confirm(msg)) e.preventDefault();
-            });
-
             // Buka otomatis kategori yang ada temuannya
             cats.forEach((cat) => { if (picked(cat).length > 0 || cat.hasAttribute('data-reported')) setPanel(cat, true); });
             refresh();
