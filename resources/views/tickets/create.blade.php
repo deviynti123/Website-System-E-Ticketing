@@ -4,7 +4,7 @@
     $docs = $draft['documents'] ?? [];
 
     // Langkah yang dibuka: langkah yang berisi error server, atau ?step=, atau langkah terakhir saat draf disimpan
-    $stepOfField = ['institution_name' => 1, 'pic_name' => 1, 'pic_email' => 1, 'pic_phone' => 1,
+    $stepOfField = ['institution_name' => 1, 'institution_number' => 1, 'target' => 1, 'pic_name' => 1, 'pic_email' => 1, 'pic_phone' => 1,
                     'nda_file' => 2, 'letter_file' => 2,
                     'team' => 3, 'team_email' => 3, 'start_date' => 3, 'end_date' => 3];
     $errorStep = collect($errors->keys())->map(fn ($k) => $stepOfField[$k] ?? null)->filter()->min();
@@ -16,6 +16,7 @@
         'mail'     => 'M3 6h18v12H3zM3 7l9 6 9-6',
         'phone'    => 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
         'doc'      => 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+        'globe'    => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
         'team'     => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a6 6 0 0 1 4 6',
     ];
 @endphp
@@ -56,7 +57,9 @@
             </div>
                     <x-form-field label="Nama Penanggung Jawab" name="pic_name" :icon="$ic['user']" required :value="$d['pic_name'] ?? null" placeholder="Masukkan Nama" />
                     <x-form-field label="Email Resmi" name="pic_email" type="email" :icon="$ic['mail']" required :value="$d['pic_email'] ?? null" placeholder="Masukkan Email" />
-                    <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="Masukkan Nomor Telepon" class="md:col-span-2" />
+                    <x-form-field label="Nomor WhatsApp / Telepon" name="pic_phone" :icon="$ic['phone']" required :value="$d['pic_phone'] ?? null" placeholder="Masukkan Nomor Telepon" />
+                    <x-form-field label="Nomor Surat Permohonan" name="institution_number" :icon="$ic['id']" :value="$d['institution_number'] ?? null" placeholder="Contoh: 123/DISKOMINFO/XII/2026 (opsional)" />
+                    <x-form-field label="Target Aset / Sistem yang Diuji" name="target" :icon="$ic['globe']" required :value="$d['target'] ?? null" placeholder="Contoh: https://portal.instansi.go.id atau nama aplikasi" class="md:col-span-2" />
                 </div>
             </x-form-section>
         </div>
@@ -144,7 +147,7 @@
 
             // ---------- Which sections are complete? ----------
             const state = () => {
-                const info = ['institution_name', 'pic_name', 'pic_phone'].every(filled) && validEmail('pic_email');
+                const info = ['institution_name', 'pic_name', 'pic_phone', 'target'].every(filled) && validEmail('pic_email');
                 const nda = hasDoc('nda_file');
                 const letter = hasDoc('letter_file');
                 const team = ['team', 'start_date', 'end_date'].every(filled) && validEmail('team_email')
@@ -179,8 +182,8 @@
             };
 
             // ---------- Langkah yang kosong / tidak valid ----------
-            const FIELDS_OF = { 1: ['institution_name', 'pic_name', 'pic_email', 'pic_phone'], 2: ['nda_file', 'letter_file'], 3: ['team', 'team_email', 'start_date', 'end_date'] };
-            const LABEL = { institution_name: 'Nama Instansi', pic_name: 'Nama Penanggung Jawab', pic_email: 'Email Resmi (format email valid)', pic_phone: 'Nomor WhatsApp / Telepon',
+            const FIELDS_OF = { 1: ['institution_name', 'pic_name', 'pic_email', 'pic_phone', 'target'], 2: ['nda_file', 'letter_file'], 3: ['team', 'team_email', 'start_date', 'end_date'] };
+            const LABEL = { institution_name: 'Nama Instansi', pic_name: 'Nama Penanggung Jawab', pic_email: 'Email Resmi (format email valid)', pic_phone: 'Nomor WhatsApp / Telepon', target: 'Target Aset / Sistem',
                             nda_file: 'Dokumen NDA', letter_file: 'Surat Permohonan', team: 'Tim Bertugas', team_email: 'Email PIC (format email valid)',
                             start_date: 'Tanggal Mulai', end_date: 'Estimasi Selesai (tidak boleh sebelum tanggal mulai)' };
             const isOk = (n) => {
