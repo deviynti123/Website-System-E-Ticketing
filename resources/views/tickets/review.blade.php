@@ -43,7 +43,6 @@
                 </div>
                 <div><dt class="{{ $label }}">Nomor Surat</dt><dd class="{{ $value }} font-mono">{{ data_get($d, 'institution_number') ?: '-' }}</dd></div>
                 <div><dt class="{{ $label }}">WhatsApp / Telepon</dt><dd class="{{ $value }} font-mono">{{ $d['pic_phone'] }}</dd></div>
-                <div class="md:col-span-2"><dt class="{{ $label }}">Target Aset / Sistem yang Diuji</dt><dd class="{{ $value }}" style="overflow-wrap:anywhere;">{{ data_get($d, 'target') ?: '-' }}</dd></div>
             </dl>
         </section>
 

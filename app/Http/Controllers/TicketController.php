@@ -14,7 +14,7 @@ class TicketController extends Controller
     private const TEAMS = ['James Smith', 'Jane Doe', 'Tim A', 'Tim B'];
 
     private const FIELDS = [
-        'institution_name', 'institution_number', 'target', 'pic_name', 'pic_email', 'pic_phone',
+        'institution_name', 'institution_number', 'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
     ];
 
@@ -58,7 +58,6 @@ class TicketController extends Controller
         $data = $request->validate([
             'institution_name'   => ['required', 'string', 'max:150'],
             'institution_number' => ['nullable', 'string', 'max:60'],
-            'target'             => ['required', 'string', 'max:255'],
             'pic_name'           => ['required', 'string', 'max:100'],
             'pic_email'          => ['required', 'email', 'max:150'],
             'pic_phone'          => ['required', 'string', 'max:20'],
@@ -169,7 +168,6 @@ class TicketController extends Controller
         return [
             'institution_name'   => 'Nama instansi',
             'institution_number' => 'Nomor surat',
-            'target'             => 'Target aset',
             'pic_name'           => 'Nama penanggung jawab',
             'pic_email'          => 'Email',
             'pic_phone'          => 'Nomor telepon',
