@@ -103,29 +103,37 @@
         @if ($activities->isEmpty())
             <p class="bg-slate-50 py-6 text-center text-sm text-slate-400">Belum ada riwayat.</p>
         @else
-            <ul style="list-style:none; margin:0; padding:0;">
+            <ol style="list-style:none; margin:0; padding:.5rem 1.75rem 1.5rem;">
                 @foreach ($activities as $a)
-                    @php $h = \App\Support\TicketHistory::activity($a); @endphp
-                    <li class="border-t border-slate-100" style="display:flex; align-items:center; gap:1rem; padding:.9rem 1.75rem;">
-                        <span aria-hidden="true" style="width:.7rem; height:.7rem; border-radius:9999px; flex-shrink:0; background:{{ $dotColor[$h['tone']] ?? $dotColor['info'] }};"></span>
+                    @php $h = \App\Support\TicketHistory::activity($a); $color = $dotColor[$h['tone']] ?? $dotColor['info']; @endphp
+                    <li style="position:relative; display:flex; gap:1rem; padding:0 0 1.5rem 2.25rem;">
+                        {{-- garis penyambung ke aktivitas berikutnya --}}
+                        @unless ($loop->last)
+                            <span aria-hidden="true" class="bg-slate-200" style="position:absolute; left:.6875rem; top:1.6rem; bottom:-.2rem; width:2px;"></span>
+                        @endunless
+
+                        {{-- titik status dengan cincin --}}
+                        <span aria-hidden="true" style="position:absolute; left:0; top:.1rem; display:grid; place-items:center; width:1.4rem; height:1.4rem; border-radius:9999px; background:{{ $color }}22;">
+                            <span style="width:.65rem; height:.65rem; border-radius:9999px; background:{{ $color }};"></span>
+                        </span>
 
                         <div style="flex:1; min-width:0;">
-                            <p class="text-sm font-medium text-slate-800">{{ $h['title'] }}</p>
+                            <p class="text-sm font-semibold text-slate-800">{{ $h['title'] }}</p>
                             @if ($h['detail'])
-                                <p class="text-xs text-slate-500">{{ $h['detail'] }}</p>
+                                <p class="text-xs text-slate-500" style="margin-top:.1rem;">{{ $h['detail'] }}</p>
+                            @endif
+                            @if ($a->user?->name)
+                                <p class="text-xs text-slate-400" style="margin-top:.2rem;">oleh {{ $a->user->name }}</p>
                             @endif
                         </div>
 
-                        @if ($a->user?->name)
-                            <span class="text-xs text-slate-500" style="flex-shrink:0;">{{ $a->user->name }}</span>
-                        @endif
-
-                        <span class="text-xs text-slate-400" style="flex-shrink:0; min-width:7.5rem; text-align:right;" title="{{ $a->created_at?->locale('id')->translatedFormat('j F Y, H:i') }}">
-                            {{ $a->created_at?->locale('id')->translatedFormat('j M Y, H:i') }}
-                        </span>
+                        <time class="text-xs text-slate-400" style="flex-shrink:0; text-align:right; white-space:nowrap;" title="{{ $a->created_at?->locale('id')->translatedFormat('j F Y, H:i') }}">
+                            <span class="block text-slate-500">{{ $a->created_at?->locale('id')->translatedFormat('j M Y') }}</span>
+                            {{ $a->created_at?->format('H:i') }}
+                        </time>
                     </li>
                 @endforeach
-            </ul>
+            </ol>
         @endif
     </div>
 </section>
