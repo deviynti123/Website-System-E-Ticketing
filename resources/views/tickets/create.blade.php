@@ -21,18 +21,17 @@
 @endphp
 
 <x-layouts.app title="Pengajuan Tiket Uji Penetrasi">
-    <div data-aos="fade-down" data-aos-once="true">
-        <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
-        <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-        <p class="text-sm text-slate-500">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+    <div data-aos="fade-down" data-aos-once="true" style="margin-top:.5rem;">
+        <h1 class="text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
+        <p class="text-sm text-slate-500" style="margin-top:.4rem;">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
     </div>
 
     {{-- The stepper and every section badge are updated live by the script at the bottom --}}
-    <div data-aos="fade-up" data-aos-delay="200" data-aos-once="true">
-        <x-stepper :current="$startStep" class="mt-6" />
+    <div data-aos="fade-up" data-aos-delay="200" data-aos-once="true" style="margin-top:2rem;">
+        <x-stepper :current="$startStep" />
     </div>
 
-    <form id="ticketForm" method="POST" action="{{ route('tickets.review') }}" enctype="multipart/form-data" novalidate class="mt-6 space-y-6">
+    <form id="ticketForm" method="POST" action="{{ route('tickets.review') }}" enctype="multipart/form-data" novalidate class="space-y-6" style="margin-top:2rem;">
         @csrf
         <input type="hidden" name="current_step" id="currentStep" value="{{ $startStep }}">
 

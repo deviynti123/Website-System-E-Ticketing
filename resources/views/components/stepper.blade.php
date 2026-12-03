@@ -7,7 +7,7 @@
         4 => ['Verifikasi',      'Verifikasi Akhir'],
     ];
 @endphp
-<div {{ $attributes->merge(['class' => 'gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm', 'style' => 'display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr));']) }}>
+<div {{ $attributes->merge(['class' => 'rounded-2xl border border-slate-200 bg-white shadow-sm', 'style' => 'display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:1rem; padding:1rem;']) }}>
     @foreach ($steps as $n => [$title, $sub])
         @php $done = $n < $current; $active = $n === $current; @endphp
         <div data-step="{{ $n }}" class="flex items-center gap-3 rounded-xl border px-4 py-3 {{ $active ? 'border-blue-200 bg-blue-50' : 'border-transparent bg-slate-50' }}">

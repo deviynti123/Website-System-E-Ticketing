@@ -10,13 +10,16 @@
 @endphp
 
 <x-layouts.app title="Review Pengajuan Tiket">
-    <p class="text-xs text-slate-400">Uji Penetrasi <span class="mx-1">/</span> <span class="text-slate-600">Formulir Pengajuan Baru</span></p>
-    <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-    <p class="text-sm text-slate-500">Periksa kembali semua data sebelum tiket dikirim.</p>
+    <div style="margin-top:.5rem;">
+        <h1 class="text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
+        <p class="text-sm text-slate-500" style="margin-top:.4rem;">Periksa kembali semua data sebelum tiket dikirim.</p>
+    </div>
 
-    <x-stepper :current="4" class="mt-6" />
+    <div style="margin-top:2rem;">
+        <x-stepper :current="4" />
+    </div>
 
-    <div class="mt-6 space-y-6">
+    <div class="space-y-6" style="margin-top:2rem;">
         {{-- 1. Pemohon --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="flex items-start justify-between gap-4">
