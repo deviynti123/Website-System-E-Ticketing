@@ -38,12 +38,7 @@
             <x-ticket-progress :stage="$stage" data-aos="fade-up" data-aos-delay="100" style="margin-top:2rem;" />
 
             {{-- Langkah berikutnya --}}
-            @if ($editable)
-                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                    <span class="font-semibold">Langkah Anda:</span>
-                    centang temuan pada tiap kategori, lalu kirim hasilnya. Kategori tanpa centang dianggap aman. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
-                </div>
-            @elseif ($stage === 'submitted')
+            @if ($stage === 'submitted')
                 {{-- Tim menugaskan dirinya sendiri, tanpa admin --}}
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
                     <p class="text-sm text-blue-800">
