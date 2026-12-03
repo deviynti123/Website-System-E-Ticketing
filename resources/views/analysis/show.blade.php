@@ -24,7 +24,7 @@
         <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500" style="margin-top:.4rem;">Centang jenis temuan pada tiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }}. Kategori tanpa centang dianggap aman.</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">{{ $isIncident ? 'Centang kategori insiden yang terjadi. Kategori tanpa centang dianggap tidak terjadi.' : 'Centang jenis temuan pada tiap kategori OWASP Top 10. Kategori tanpa centang dianggap aman.' }}</p>
             </div>
         </div>
 
@@ -113,7 +113,11 @@
                 <div class="border-b border-slate-100 p-5">
                     <h2 class="font-semibold text-slate-900">{{ $isIncident ? 'Penilaian insiden (Ransomware & Defacement)' : 'Penilaian kerentanan (OWASP Top 10)' }}</h2>
                     <p class="text-sm text-slate-500">
-                        Klik sebuah kategori untuk membuka subkategorinya, lalu centang jenis temuan yang ditemukan. Kategori tanpa centang dianggap aman.
+                        @if ($isIncident)
+                            Centang kategori insiden yang terjadi dan isi jumlahnya. Kategori tanpa centang dianggap tidak terjadi.
+                        @else
+                            Klik sebuah kategori untuk membuka subkategorinya, lalu centang jenis temuan yang ditemukan. Kategori tanpa centang dianggap aman.
+                        @endif
                     </p>
                 </div>
 
@@ -153,6 +157,35 @@
                             $state      = $hasPicked ? 'finding' : 'none';
                         @endphp
 
+                        @if ($isIncident)
+                            @php
+                                $incOn    = $hasOld ? ! empty(old("findings.$code.selected")) : (($sv['state'] ?? '') === 'finding');
+                                $incCount = max($hasOld ? (int) old("findings.$code.count", 1) : (int) ($sv['count'] ?? 1), 1);
+                            @endphp
+                            <div data-cat data-state="{{ $incOn ? 'finding' : 'none' }}"
+                                 class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40">
+                                <div data-row style="display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; padding:.9rem 1rem;">
+                                    <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
+                                    <span class="text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
+                                    @if ($code === $reportedCode)
+                                        <span class="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Dilaporkan</span>
+                                    @endif
+                                    <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
+
+                                    <label class="flex cursor-pointer select-none items-center gap-2 text-sm text-slate-700" style="margin-left:auto;">
+                                        <input type="checkbox" data-item value="1" name="findings[{{ $code }}][selected]"
+                                               class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600" @checked($incOn) @disabled(! $editable)>
+                                        Terjadi
+                                    </label>
+                                    <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $incOn ? '' : 'opacity-40' }}">
+                                        <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
+                                        <input type="number" data-count min="1" max="999" value="{{ $incCount }}" name="findings[{{ $code }}][count]"
+                                               class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
+                                        <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
                         <div data-cat data-state="{{ $state }}" @if ($code === $reportedCode) data-reported @endif
                              class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40 data-[state=safe]:border-emerald-200 data-[state=safe]:bg-emerald-50/40">
 
@@ -236,6 +269,7 @@
                                 </div>
                             </div>
                         </div>
+                        @endif
                     @endforeach
                 </div>
 
@@ -284,12 +318,13 @@
             const num = (el) => Math.max(parseInt(el && el.value, 10) || 0, 0);
             const picked = (cat) => [...cat.querySelectorAll('[data-item]:checked')];
             const categoryTotal = (cat) => picked(cat).reduce(
-                (sum, cb) => sum + num(cb.closest('li').querySelector('[data-count]')), 0
+                (sum, cb) => sum + num(cb.closest('li, [data-row]').querySelector('[data-count]')), 0
             );
 
-            const isOpen = (cat) => cat.querySelector('[data-toggle]').getAttribute('aria-expanded') === 'true';
+            const isOpen = (cat) => !!cat.querySelector('[data-toggle]') && cat.querySelector('[data-toggle]').getAttribute('aria-expanded') === 'true';
             const setPanel = (cat, open) => {
                 const panel = cat.querySelector('[data-panel]');
+                if (!panel) return;
                 panel.style.gridTemplateRows = open ? '1fr' : '0fr';
                 panel.style.opacity = open ? '1' : '0';
                 panel.inert = !open;
@@ -305,7 +340,7 @@
                     cat.dataset.state = hasFinding ? 'finding' : 'none';
 
                     cat.querySelectorAll('[data-item]').forEach((cb) => {
-                        cb.closest('li').querySelector('[data-stepper]').classList.toggle('opacity-40', !cb.checked);
+                        cb.closest('li, [data-row]').querySelector('[data-stepper]').classList.toggle('opacity-40', !cb.checked);
                     });
 
                     const catTotal = hasFinding ? categoryTotal(cat) : 0;
@@ -342,7 +377,7 @@
                     const input = step.parentElement.querySelector('[data-count]');
                     input.value = Math.min(Math.max(num(input) + (step.hasAttribute('data-inc') ? 1 : -1), 1), 999);
 
-                    const cb = step.closest('li').querySelector('[data-item]');
+                    const cb = step.closest('li, [data-row]').querySelector('[data-item]');
                     if (cb && !cb.checked) cb.checked = true;
                     refresh();
                 }
