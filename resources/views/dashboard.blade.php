@@ -231,6 +231,7 @@
                         <th class="whitespace-nowrap px-6 py-3">ID Tiket</th>
                         <th class="whitespace-nowrap px-3 py-3">Instansi / Target Aset</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Jenis Layanan</th>
+                        <th class="whitespace-nowrap px-3 py-3">Temuan</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Total</th>
                         <th class="whitespace-nowrap px-6 py-3 text-center">Aksi</th>
                     </tr>
@@ -242,8 +243,12 @@
                             [$svcLabel, $svcClass] = $svcStyle[$svcKey];
                             // Hanya kategori yang ada temuannya, terbanyak dulu
                             $found = collect($normFindings($ticket))->filter(fn ($n) => $n > 0)->sortDesc()->all();
-                            $visibleFound = array_slice($found, 0, 3, true);
-                            $hiddenFound  = array_slice($found, 3, null, true);
+                            $visibleFound = array_slice($found, 0, 4, true);
+                            $hiddenFound  = array_slice($found, 4, null, true);
+                            $codeNames    = array_merge($owaspNames, (array) config('incident'));
+                            $itemNames    = (array) ($ticket['finding_items'] ?? []);
+                            // Teks tooltip: nama kategori dan jenis temuan di dalamnya
+                            $tip = fn ($code, $n) => ($codeNames[$code] ?? $code) . ' (' . $n . ' temuan)' . (! empty($itemNames[$code]) ? "\n- " . implode("\n- ", $itemNames[$code]) : '');
                             $incidentType = $ticket['incident_type'] ?? null;
                             // Total temuan dari hasil analisis. Tiket insiden yang belum dianalisis dihitung 1 (jenis yang dilaporkan).
                             $analysed   = in_array($ticket['stage'] ?? '', ['remediation', 'verification', 'closed'], true);
@@ -262,6 +267,26 @@
                                 <span class="inline-flex min-w-[8rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $svcClass }}">{{ $svcLabel }}</span>
                             </td>
 
+                            <td class="px-3 py-4 align-middle" style="min-width:15rem;">
+                                @if (count($found))
+                                    <div style="display:flex; flex-wrap:nowrap; align-items:center; gap:.35rem;">
+                                        @foreach ($visibleFound as $code => $n)
+                                            <span title="{{ $tip($code, $n) }}" class="bg-slate-100 text-slate-700" style="display:inline-flex; align-items:center; gap:.3rem; white-space:nowrap; padding:.2rem .55rem; border-radius:.5rem; font-size:.6875rem; font-weight:500; cursor:default;">
+                                                <b class="text-blue-600">{{ $svcKey === 'incident' ? ($codeNames[$code] ?? $code) : $code }}</b>
+                                                <span class="text-slate-500">{{ $n }}</span>
+                                            </span>
+                                        @endforeach
+                                        @if ($hiddenFound)
+                                            <span title="{{ collect($hiddenFound)->map(fn ($n, $code) => $tip($code, $n))->implode("\n\n") }}" class="bg-slate-100 text-slate-500" style="white-space:nowrap; padding:.2rem .55rem; border-radius:.5rem; font-size:.6875rem; font-weight:500; cursor:default;">+{{ count($hiddenFound) }}</span>
+                                        @endif
+                                    </div>
+                                @elseif ($svcKey === 'incident' && $incidentType && ! $analysed)
+                                    <span class="bg-slate-100 text-slate-500" style="white-space:nowrap; padding:.2rem .55rem; border-radius:.5rem; font-size:.6875rem;">{{ $incidentType }} (dilaporkan)</span>
+                                @else
+                                    <span class="text-xs text-slate-400">Belum ada temuan</span>
+                                @endif
+                            </td>
+
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
 
                             <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
@@ -274,7 +299,7 @@
                     @endforeach
 
                     <tr id="instEmpty" class="hidden">
-                        <td colspan="5" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td>
+                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td>
                     </tr>
                 </tbody>
             </table>

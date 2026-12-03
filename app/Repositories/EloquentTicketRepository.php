@@ -12,7 +12,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function all(?string $status = null): array
     {
-        $query = Ticket::with(['analyst', 'findings'])->latest('updated_at')->limit(self::LIST_LIMIT);
+        $query = Ticket::with(['analyst', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
 
         if ($status && ($stages = Ticket::stagesForStatus($status))) {
             $query->whereIn('stage', $stages);
@@ -23,7 +23,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function find(string $id): ?array
     {
-        $ticket = Ticket::with(['analyst', 'findings'])->byCode($id)->first();
+        $ticket = Ticket::with(['analyst', 'findings.items'])->byCode($id)->first();
 
         return $ticket ? $this->toArray($ticket) : null;
     }
@@ -104,6 +104,8 @@ class EloquentTicketRepository implements TicketRepository
             'url'           => $this->actionUrl($t),
             // Temuan per tiket, hanya kategori yang ada temuannya: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
             'findings'      => $t->findings->where('count', '>', 0)->pluck('count', 'owasp_code')->all(),
+            // Nama jenis temuan per kategori: ['A01' => ['IDOR', 'CSRF']] (dipakai tooltip kolom Temuan)
+            'finding_items' => $t->findings->where('count', '>', 0)->mapWithKeys(fn ($f) => [$f->owasp_code => $f->items->pluck('label')->all()])->all(),
             // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
             'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
         ];
