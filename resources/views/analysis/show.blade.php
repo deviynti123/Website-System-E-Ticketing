@@ -172,10 +172,9 @@
                                     @endif
                                     <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
 
-                                    <label class="flex cursor-pointer select-none items-center gap-2 text-sm text-slate-700" style="margin-left:auto;">
-                                        <input type="checkbox" data-item value="1" name="findings[{{ $code }}][selected]"
+                                    <label class="flex cursor-pointer items-center" style="margin-left:auto;" title="Centang jika {{ $c['name'] }} terjadi">
+                                        <input type="checkbox" data-item value="1" name="findings[{{ $code }}][selected]" aria-label="{{ $c['name'] }} terjadi"
                                                class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600" @checked($incOn) @disabled(! $editable)>
-                                        Terjadi
                                     </label>
                                     <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $incOn ? '' : 'opacity-40' }}">
                                         <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
