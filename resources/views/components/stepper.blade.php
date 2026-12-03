@@ -2,11 +2,12 @@
 @php
     $steps = [
         1 => ['Data Instansi',   $current > 1 ? 'Terisi Lengkap' : 'Wajib diisi'],
-        2 => ['Dokumen & NDA',   $current > 2 ? 'Sudah Lengkap' : 'Wajib diunggah'],
-        3 => ['Review & Kirim',  'Verifikasi Akhir'],
+        2 => ['Upload Dokumen',  $current > 2 ? 'Sudah Lengkap' : 'Wajib diunggah'],
+        3 => ['Pemilihan Tim',   $current > 3 ? 'Tim Ditentukan' : 'Pilih tim & jadwal'],
+        4 => ['Verifikasi',      'Verifikasi Akhir'],
     ];
 @endphp
-<div {{ $attributes->merge(['class' => 'grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-3']) }}>
+<div {{ $attributes->merge(['class' => 'gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm', 'style' => 'display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr));']) }}>
     @foreach ($steps as $n => [$title, $sub])
         @php $done = $n < $current; $active = $n === $current; @endphp
         <div data-step="{{ $n }}" class="flex items-center gap-3 rounded-xl border px-4 py-3 {{ $active ? 'border-blue-200 bg-blue-50' : 'border-transparent bg-slate-50' }}">

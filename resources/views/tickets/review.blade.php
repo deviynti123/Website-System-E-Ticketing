@@ -14,7 +14,7 @@
     <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
     <p class="text-sm text-slate-500">Periksa kembali semua data sebelum tiket dikirim.</p>
 
-    <x-stepper :current="3" class="mt-6" />
+    <x-stepper :current="4" class="mt-6" />
 
     <div class="mt-6 space-y-6">
         {{-- 1. Pemohon --}}
@@ -29,7 +29,7 @@
                         <p class="text-sm text-slate-500">Informasi identitas instansi pelaksana dan penanggung jawab permohonan</p>
                     </div>
                 </div>
-                <a href="{{ route('tickets.create') }}" class="{{ $edit }}">{!! $penIcon !!} Ubah Data</a>
+                <a href="{{ route('tickets.create', ['step' => 1]) }}" class="{{ $edit }}">{!! $penIcon !!} Ubah Data</a>
             </div>
 
             <dl class="mt-6 grid gap-x-10 gap-y-5 border-t border-slate-100 pt-5 text-sm md:grid-cols-2">
@@ -70,7 +70,7 @@
                             <p class="truncate text-sm font-medium text-slate-800">{{ $title }}: {{ $docs[$key]['name'] }}</p>
                             <p class="font-mono text-[11px] text-slate-500">{{ number_format($docs[$key]['size'] / 1048576, 1) }} MB • SHA-256 {{ substr($docs[$key]['sha256'], 0, 12) }}…</p>
                         </div>
-                        <a href="{{ route('tickets.create') }}" class="text-blue-600 hover:text-blue-700" aria-label="Ganti {{ $title }}">{!! $penIcon !!}</a>
+                        <a href="{{ route('tickets.create', ['step' => 2]) }}" class="text-blue-600 hover:text-blue-700" aria-label="Ganti {{ $title }}">{!! $penIcon !!}</a>
                     </div>
                 @endforeach
             </div>
@@ -88,7 +88,7 @@
                         <p class="text-sm text-slate-500">Tim penguji dan jadwal pelaksanaan.</p>
                     </div>
                 </div>
-                <a href="{{ route('tickets.create') }}" class="{{ $edit }}">{!! $penIcon !!} Ubah Data</a>
+                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="{{ $edit }}">{!! $penIcon !!} Ubah Data</a>
             </div>
 
             <dl class="mt-6 grid gap-x-10 gap-y-5 border-t border-slate-100 pt-5 text-sm md:grid-cols-2">
@@ -115,7 +115,7 @@
             @error('commitment') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
 
             <div class="flex items-center justify-between">
-                <a href="{{ route('tickets.create') }}" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
                     Kembali
                 </a>

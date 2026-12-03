@@ -12,7 +12,7 @@
             </span>
             <div>
                 <h2 class="font-semibold text-slate-900">
-                    {{ $number }}. {{ $title }}
+                    @if (filled($number)){{ $number }}. @endif{{ $title }}
                     @if ($chip)
                         <span class="ml-2 rounded bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-medium text-blue-600">#{{ $chip }}</span>
                     @endif

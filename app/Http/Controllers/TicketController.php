@@ -48,7 +48,8 @@ class TicketController extends Controller
             $request->session()->put('ticket_draft', $draft);
 
             return redirect()->route('tickets.create')
-                ->with('status', 'Draf data tersimpan. Berkas dokumen belum ikut tersimpan.');
+                ->with('status', 'Draf data tersimpan. Berkas dokumen belum ikut tersimpan.')
+                ->with('step', max(1, min(3, (int) $request->input('current_step', 1))));
         }
 
         $hasNda    = ! empty($draft['documents']['nda']);
