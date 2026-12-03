@@ -23,26 +23,18 @@
 
         @include('remediation._summary')
 
-        {{-- Requirement banner --}}
-        {{-- Tanggap Insiden tidak memakai persyaratan minimal kategori --}}
-        @if ($isIncident)
-        @elseif ($progress['passed'])
-            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                Persyaratan tercapai: <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }} kategori terpenuhi
-                (minimal {{ $progress['min'] }}).
-            </div>
-        @else
-            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                <span>
-                    Persyaratan belum tercapai: <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }} kategori terpenuhi
-                    (minimal {{ $progress['min'] }}).
-                </span>
-                <a href="{{ route('remediation.show', $ticketId) }}"
-                   class="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700">
-                    Ajukan Perbaikan Lagi
-                </a>
-            </div>
-        @endif
+        {{-- Ringkasan kemajuan: tiket selesai kalau semua temuan sudah close (Tanggap Insiden tidak menampilkan ini) --}}
+        @unless ($isIncident)
+            @if ($progress['passed'])
+                <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                    Semua temuan sudah selesai. Tiket ini bisa ditutup.
+                </div>
+            @else
+                <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Tiket ditutup setelah semua temuan berstatus close.
+                </div>
+            @endif
+        @endunless
 
         @unless ($canVerify)
             <div data-aos="fade-up" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" style="margin-top:1.5rem;">

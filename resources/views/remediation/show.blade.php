@@ -17,21 +17,18 @@
 
         @include('remediation._summary')
 
-        {{-- Requirement notice --}}
-        {{-- Tanggap Insiden tidak memakai persyaratan minimal kategori --}}
-        @if ($isIncident)
-        @elseif ($progress['passed'])
-            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori terpenuhi sudah tercapai
-                ({{ $progress['fulfilled'] }} dari {{ $rows->count() }}).
-            </div>
-        @else
-            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori {{ $isIncident ? 'insiden' : 'OWASP' }} terpenuhi belum tercapai
-                (saat ini <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }}).
-                Unggah dokumen perbaikan untuk diverifikasi.
-            </div>
-        @endif
+        {{-- Ringkasan kemajuan (Tanggap Insiden tidak menampilkan ini) --}}
+        @unless ($isIncident)
+            @if ($progress['passed'])
+                <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                    Semua temuan sudah selesai.
+                </div>
+            @else
+                <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Unggah dokumen perbaikan untuk diverifikasi.
+                </div>
+            @endif
+        @endunless
 
         {{-- Stats --}}
         <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="grid grid-cols-2 gap-4">
