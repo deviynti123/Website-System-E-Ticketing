@@ -1,6 +1,8 @@
 <x-layouts.app title="Hasil Verifikasi">
     @php
         $rows   = $progress['rows'];
+        $stage  = data_get($ticket, 'stage');
+        $canVerify = $stage === 'verification';
         $base   = 'inline-block rounded-full px-3 py-1 text-xs font-medium ring-1';
         $tone   = [
             'open'           => 'bg-orange-50 text-orange-700 ring-orange-200',
@@ -40,6 +42,23 @@
             </div>
         @endif
 
+        @unless ($canVerify)
+            <div data-aos="fade-up" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" style="margin-top:1.5rem;">
+                <span>
+                    @if ($stage === 'closed')
+                        Tiket ini sudah selesai, hasil verifikasi tidak bisa diubah lagi.
+                    @elseif ($stage === 'remediation')
+                        <b>Verifikasi belum bisa dilakukan.</b> Unggah dokumen perbaikan terlebih dahulu, setelah itu status temuan bisa ditentukan di sini.
+                    @else
+                        Verifikasi belum bisa dilakukan pada tahap ini.
+                    @endif
+                </span>
+                @if ($stage === 'remediation')
+                    <a href="{{ route('remediation.show', $ticketId) }}" class="btn-cta" style="padding:.5rem 1.1rem;">Unggah Dokumen Perbaikan</a>
+                @endif
+            </div>
+        @endunless
+
         <form method="POST" action="{{ route('remediation.verify', $ticketId) }}"
               class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;">
             @csrf
@@ -59,7 +78,7 @@
                 </div>
             @endif
 
-            <div class="p-5">
+            <div class="p-5" @unless ($canVerify) style="opacity:.55; pointer-events:none;" aria-disabled="true" @endunless>
                 <div class="overflow-hidden rounded-2xl border border-slate-200">
                     <div class="flex items-center justify-between p-5">
                         <div>
@@ -142,7 +161,7 @@
 
             <div class="flex items-center justify-end gap-2 border-t border-slate-100 p-5">
                 <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
-                <button type="submit" class="btn-cta">
+                <button type="submit" class="btn-cta" @disabled(! $canVerify)>
                     <span class="ic">
                         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
                     </span>
