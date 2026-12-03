@@ -46,6 +46,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/tiket/{ticket}/dokumen/{document}', [TicketFileController::class, 'document'])->whereNumber('document')->name('files.document');
     Route::get('/tiket/{ticket}/laporan-perbaikan/{report}', [TicketFileController::class, 'report'])->whereNumber('report')->name('files.report');
 
+    // Monitoring (belum tersedia)
+    Route::view('/monitoring', 'monitoring')->name('monitoring');
+
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
     Route::put('/pengaturan/password', [SettingsController::class, 'updatePassword'])->name('settings.password');

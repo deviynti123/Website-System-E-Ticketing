@@ -55,7 +55,7 @@
                         <span class="text-xs text-blue-700">Hanya pengguna dengan role analis yang bisa mengambil tiket.</span>
                     @endif
                 </div>
-            @else
+            @elseif (! $editable)
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
                     {{ $waiting[$stage] ?? 'Analisis tidak dapat diubah pada tahap ini.' }}
                 </div>
