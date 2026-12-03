@@ -24,7 +24,9 @@
         @include('remediation._summary')
 
         {{-- Requirement banner --}}
-        @if ($progress['passed'])
+        {{-- Tanggap Insiden tidak memakai persyaratan minimal kategori --}}
+        @if ($isIncident)
+        @elseif ($progress['passed'])
             <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
                 Persyaratan tercapai: <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }} kategori terpenuhi
                 (minimal {{ $progress['min'] }}).
