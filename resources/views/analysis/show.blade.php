@@ -21,16 +21,10 @@
 
     <div class="mx-auto max-w-4xl px-4 py-8">
 
-        {{-- Breadcrumb + title --}}
-        <nav class="text-sm text-slate-400">
-            {{ $serviceLabel }} <span class="mx-1">&rsaquo;</span>
-            <span class="text-slate-700">Analisis Kerentanan</span>
-        </nav>
-
-        <div class="mt-2 flex items-start justify-between">
+        <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500">Centang jenis temuan pada tiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }}. Kategori tanpa centang dianggap aman.</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">Centang jenis temuan pada tiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }}. Kategori tanpa centang dianggap aman.</p>
             </div>
         </div>
 
@@ -41,17 +35,17 @@
         @else
 
             {{-- Posisi tiket saat ini --}}
-            <x-ticket-progress :stage="$stage" class="mt-5" />
+            <x-ticket-progress :stage="$stage" data-aos="fade-up" data-aos-delay="100" style="margin-top:2rem;" />
 
             {{-- Langkah berikutnya --}}
             @if ($editable)
-                <div class="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
                     <span class="font-semibold">Langkah Anda:</span>
                     centang temuan pada tiap kategori, lalu kirim hasilnya. Kategori tanpa centang dianggap aman. Instansi kemudian mengunggah perbaikan untuk setiap temuan.
                 </div>
             @elseif ($stage === 'submitted')
                 {{-- Tim menugaskan dirinya sendiri, tanpa admin --}}
-                <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
                     <p class="text-sm text-blue-800">
                         Tiket ini belum ditugaskan. Ambil tiket ini untuk mulai menganalisis.
                     </p>
@@ -67,14 +61,14 @@
                     @endif
                 </div>
             @else
-                <div class="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
                     {{ $waiting[$stage] ?? 'Analisis tidak dapat diubah pada tahap ini.' }}
                 </div>
             @endif
 
             {{-- Ticket summary --}}
             @if ($ticket)
-                <div class="mt-3 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="300" class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
                     <div class="grid flex-1 grid-cols-3 gap-4">
                         <div>
                             <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>
@@ -97,7 +91,7 @@
             @endif
 
             {{-- Ringkasan (diperbarui langsung oleh skrip di bawah) --}}
-            <div class="mt-4 grid grid-cols-2 gap-4">
+            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="400" class="grid grid-cols-2 gap-4">
                 <div class="rounded-2xl border border-slate-200 bg-white p-5">
                     <div class="text-sm text-slate-500">Kategori ada temuan</div>
                     <div class="mt-1">
@@ -116,7 +110,7 @@
 
             {{-- Form --}}
             <form id="analysis-form" method="POST" action="{{ route('analysis.update', $id) }}"
-                  class="mt-4 rounded-2xl border border-slate-200 bg-white"
+                  class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;"
                   data-min="{{ $minAssessed }}" data-editable="{{ $editable ? '1' : '0' }}">
                 @csrf
                 @method('PUT')
@@ -251,22 +245,20 @@
                 </div>
 
                 {{-- Aksi --}}
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-5">
-                    <div class="flex gap-2">
-                        <a href="{{ route('dashboard') }}"
-                           class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Kembali</a>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100" style="padding:1.25rem 1.5rem;">
+                    <div class="flex flex-wrap gap-3">
+                        <a href="{{ route('dashboard') }}" class="btn-ghost">Kembali</a>
                         @if ($editable)
-                            <button name="action" value="draft"
-                                    class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Simpan Draf</button>
+                            <button name="action" value="draft" class="btn-ghost">Simpan Draf</button>
                         @endif
                     </div>
 
                     @if ($editable)
-                        <div class="flex items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-4">
                             <span id="continue-hint" class="text-xs text-slate-500"></span>
-                            <button id="btn-continue" name="action" value="continue"
-                                    class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">
+                            <button id="btn-continue" name="action" value="continue" class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
                                 <span id="continue-label">Kirim hasil analisis ke instansi</span>
+                                <span class="ic"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                             </button>
                         </div>
                     @endif

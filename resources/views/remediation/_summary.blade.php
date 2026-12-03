@@ -5,7 +5,7 @@
     $team   = data_get($ticket, 'team', data_get($ticket, 'analyst', '-'));
 @endphp
 
-<div class="mt-5 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
+<div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4" data-aos="fade-up" data-aos-delay="100" style="margin-top:2rem;">
     <div class="grid flex-1 grid-cols-3 gap-4">
         <div>
             <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>

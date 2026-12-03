@@ -38,7 +38,7 @@
     $dotColor   = ['info' => '#3b82f6', 'success' => '#10b981', 'warning' => '#eab308'];
 @endphp
 
-<section class="rounded-2xl border border-slate-200 bg-white" style="margin-top:1.5rem; padding:1.5rem;">
+<section class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:2rem; padding:1.75rem;">
     <h2 class="font-semibold text-slate-900">Dokumen dan Riwayat</h2>
     <p class="mt-1 text-sm text-slate-500">Berkas yang pernah diunggah pada tiket {{ $ticket->code }} dan jejak aktivitasnya.</p>
 

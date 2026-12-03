@@ -11,15 +11,11 @@
     @endphp
 
     <div class="mx-auto max-w-4xl px-4 py-8">
-        <nav class="text-sm text-slate-400">
-            Uji Penetrasi <span class="mx-1">›</span>
-            <span class="text-slate-700">Hasil Verifikasi</span>
-        </nav>
 
-        <div class="mt-2 flex items-start justify-between">
+        <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Hasil Verifikasi</h1>
-                <p class="text-sm text-slate-500">Status perbaikan setiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }} pada sistem ini.</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">Status perbaikan setiap kategori {{ $isIncident ? 'insiden' : 'OWASP Top 10' }} pada sistem ini.</p>
             </div>
         </div>
 
@@ -27,12 +23,12 @@
 
         {{-- Requirement banner --}}
         @if ($progress['passed'])
-            <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
                 Persyaratan tercapai: <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }} kategori terpenuhi
                 (minimal {{ $progress['min'] }}).
             </div>
         @else
-            <div class="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="flex items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                 <span>
                     Persyaratan belum tercapai: <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }} kategori terpenuhi
                     (minimal {{ $progress['min'] }}).
@@ -45,7 +41,7 @@
         @endif
 
         <form method="POST" action="{{ route('remediation.verify', $ticketId) }}"
-              class="mt-4 rounded-2xl border border-slate-200 bg-white">
+              class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;">
             @csrf
             @method('PUT')
 

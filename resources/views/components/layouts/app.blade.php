@@ -56,6 +56,8 @@
         .btn-cta:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 14px 26px -10px rgba(37,99,235,.85)}
         .btn-cta:hover .ic{transform:rotate(90deg);background:rgba(255,255,255,.32)}
         .btn-cta:active{transform:translateY(0);filter:brightness(.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -6px rgba(37,99,235,.8)}
+        .btn-cta:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.3);box-shadow:none}
+        .btn-cta:disabled:hover{transform:none;filter:grayscale(.3);box-shadow:none}
         .btn-cta:focus-visible,.btn-ghost:focus-visible{outline:3px solid rgba(59,130,246,.45);outline-offset:2px}
         .btn-ghost{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.1rem;border:1px solid #e2e8f0;border-radius:.9rem;font:inherit;font-size:.875rem;font-weight:600;color:#475569;background:#fff;text-decoration:none;cursor:pointer;transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease,transform .2s ease}
         .btn-ghost:hover{background:#f8fafc;border-color:#cbd5e1;color:#0f172a;box-shadow:0 6px 12px -9px rgba(15,23,42,.45);transform:translateY(-1px)}

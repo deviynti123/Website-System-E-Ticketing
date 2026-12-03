@@ -7,15 +7,11 @@
     @endphp
 
     <div class="mx-auto max-w-4xl px-4 py-8">
-        <nav class="text-sm text-slate-400">
-            Uji Penetrasi <span class="mx-1">›</span>
-            <span class="text-slate-700">Perbaikan Kerentanan</span>
-        </nav>
 
-        <div class="mt-2 flex items-start justify-between">
+        <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Perbaikan Kerentanan</h1>
-                <p class="text-sm text-slate-500">Unggah dokumen perbaikan atas temuan kerentanan yang teridentifikasi.</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">Unggah dokumen perbaikan atas temuan kerentanan yang teridentifikasi.</p>
             </div>
         </div>
 
@@ -23,12 +19,12 @@
 
         {{-- Requirement notice --}}
         @if ($progress['passed'])
-            <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="0" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
                 Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori terpenuhi sudah tercapai
                 ({{ $progress['fulfilled'] }} dari {{ $rows->count() }}).
             </div>
         @else
-            <div class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                 Persyaratan minimal <b>{{ $progress['min'] }}</b> kategori {{ $isIncident ? 'insiden' : 'OWASP' }} terpenuhi belum tercapai
                 (saat ini <b>{{ $progress['fulfilled'] }}</b> dari {{ $rows->count() }}).
                 Unggah dokumen perbaikan untuk diverifikasi.
@@ -36,7 +32,7 @@
         @endif
 
         {{-- Stats --}}
-        <div class="mt-4 grid grid-cols-2 gap-4">
+        <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="grid grid-cols-2 gap-4">
             <div class="rounded-2xl border border-slate-200 bg-white p-5">
                 <div class="text-sm text-slate-500">Kategori {{ $isIncident ? 'insiden' : 'OWASP' }} terpilih</div>
                 <div class="mt-1">
@@ -54,7 +50,7 @@
         </div>
 
         <form method="POST" action="{{ route('remediation.store', $ticketId) }}" enctype="multipart/form-data"
-              class="mt-4 rounded-2xl border border-slate-200 bg-white">
+              class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;">
             @csrf
 
             <div class="border-b border-slate-100 p-5">
@@ -62,7 +58,7 @@
                 <p class="text-sm text-slate-500">Lampirkan laporan perbaikan untuk kategori yang memiliki temuan.</p>
 
                 @if ($withFinding->isNotEmpty())
-                    <div class="mt-3 flex flex-wrap gap-2">
+                    <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="300" class="flex flex-wrap gap-2">
                         @foreach ($withFinding as $r)
                             <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
                                 {{ $r['code'] }} · {{ $r['count'] }} temuan
@@ -104,7 +100,7 @@
                 </div>
 
                 @if ($report)
-                    <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                    <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="400" class="rounded-xl border border-slate-200 bg-white p-3">
                         <p class="text-[11px] uppercase text-slate-400">Dokumen terakhir terkirim</p>
                         <p class="text-sm font-medium text-slate-800">{{ $report['name'] }}</p>
                         <p class="font-mono text-[11px] text-slate-400">
@@ -114,12 +110,11 @@
                 @endif
             </div>
 
-            <div class="flex items-center justify-between border-t border-slate-100 p-5">
-                <a href="{{ route('analysis.show', $ticketId) }}"
-                   class="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Batal</a>
-                <button id="submit-btn" type="submit" disabled
-                        class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100" style="padding:1.25rem 1.5rem;">
+                <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
+                <button id="submit-btn" type="submit" disabled class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
                     Kirim Dokumen Perbaikan
+                    <span class="ic"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
                 </button>
             </div>
         </form>
