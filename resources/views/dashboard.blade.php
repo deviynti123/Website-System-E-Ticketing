@@ -89,6 +89,28 @@
 @endphp
 
 <x-layouts.app title="Dashboard">
+    <style>
+        .cf-trigger{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .35rem;margin:-.2rem -.35rem;border:0;border-radius:.4rem;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+        .cf-trigger:hover{background:#e2e8f0;color:#334155}
+        .cf-ic{display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:.3rem;opacity:.6}
+        .cf-trigger.is-on{color:#1d4ed8}
+        .cf-trigger.is-on .cf-ic{background:#dbeafe;opacity:1}
+        .cf-pop{position:fixed;z-index:80;width:15.5rem;padding:.6rem;background:#fff;border:1px solid #e2e8f0;border-radius:.8rem;box-shadow:0 18px 38px -14px rgba(15,23,42,.3);color:#334155;text-transform:none;letter-spacing:normal;font-weight:400}
+        .cf-pop input[type=search]{width:100%;padding:.4rem .6rem;border:1px solid #e2e8f0;border-radius:.5rem;font-size:.8125rem;margin-bottom:.4rem}
+        .cf-list{max-height:min(14rem, 40vh);overflow:auto;margin:0;padding:0;list-style:none}
+        .cf-row{display:flex;align-items:center;gap:.55rem;padding:.35rem .4rem;border-radius:.45rem;font-size:.8125rem;cursor:pointer}
+        .cf-row:hover{background:#f1f5f9}
+        .cf-row span.n{margin-left:auto;font-size:.6875rem;color:#94a3b8}
+        .cf-foot{display:flex;justify-content:space-between;align-items:center;margin-top:.4rem;padding-top:.45rem;border-top:1px solid #f1f5f9;font-size:.75rem}
+        .cf-foot button{border:0;background:none;color:#2563eb;cursor:pointer;font-size:.75rem;font-weight:600}
+        html.dark .cf-trigger:hover{background:#1e293b;color:#e2e8f0}
+        html.dark .cf-trigger.is-on{color:#93c5fd}
+        html.dark .cf-trigger.is-on .cf-ic{background:rgba(59,130,246,.25)}
+        html.dark .cf-pop{background:#111827;border-color:#1f2a3d;color:#e2e8f0}
+        html.dark .cf-pop input[type=search]{background:#0f172a;border-color:#1f2a3d;color:#e2e8f0}
+        html.dark .cf-row:hover{background:#1e293b}
+        html.dark .cf-foot{border-color:#1a2436}
+    </style>
     <style>#instBody td { padding-top: 1.25rem; padding-bottom: 1.25rem; }</style>
     {{-- Page header --}}
     <div class="flex items-start justify-between gap-4" data-aos="fade-down">
@@ -229,8 +251,8 @@
                 <thead class="bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                     <tr>
                         <th class="whitespace-nowrap px-6 py-3">ID Tiket</th>
-                        <th class="whitespace-nowrap px-3 py-3">Instansi / Target Aset</th>
-                        <th class="whitespace-nowrap px-3 py-3 text-center">Jenis Layanan</th>
+                        <th class="whitespace-nowrap px-3 py-3"><button type="button" class="cf-trigger" data-cf="institution" aria-haspopup="true">Instansi / Target Aset <span class="cf-ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></span></button></th>
+                        <th class="whitespace-nowrap px-3 py-3 text-center"><button type="button" class="cf-trigger" data-cf="service" aria-haspopup="true">Jenis Layanan <span class="cf-ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg></span></button></th>
                         <th class="whitespace-nowrap px-3 py-3">Temuan</th>
                         <th class="whitespace-nowrap px-3 py-3 text-center">Total</th>
                         <th class="whitespace-nowrap px-6 py-3 text-center">Aksi</th>
@@ -255,19 +277,19 @@
                             $totalFound = array_sum($found) ?: ($svcKey === 'incident' && $incidentType && ! $analysed ? 1 : 0);
                             $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
                         @endphp
-                        <tr data-service="{{ $svcKey }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
+                        <tr data-service="{{ $svcKey }}" data-institution="{{ $ticket['institution'] ?? '' }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
                             <td class="whitespace-nowrap px-6 py-4 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
 
-                            <td class="min-w-[15rem] px-3 py-4 align-middle">
+                            <td class="px-3 py-4 align-middle" style="min-width:11rem;">
                                 <p class="font-semibold leading-snug text-slate-900">{{ $ticket['institution'] ?? '' }}</p>
                                 <p class="mt-0.5 text-xs leading-snug text-slate-500">{{ $ticket['target'] ?? '' }}</p>
                             </td>
 
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle">
-                                <span class="inline-flex min-w-[8rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $svcClass }}">{{ $svcLabel }}</span>
+                                <span class="inline-flex min-w-[7rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $svcClass }}">{{ $svcLabel }}</span>
                             </td>
 
-                            <td class="px-3 py-4 align-middle" style="min-width:15rem;">
+                            <td class="px-3 py-4 align-middle" style="min-width:12rem;">
                                 @if (count($found))
                                     <div style="display:flex; flex-wrap:nowrap; align-items:center; gap:.35rem;">
                                         @foreach ($visibleFound as $code => $n)
@@ -290,7 +312,7 @@
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
 
                             <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
-                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--soft has-arrow" style="width:7rem;">
+                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--soft has-arrow" style="width:6.25rem;">
                                     <span>Lihat</span>
                                     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                                 </a>
@@ -324,11 +346,99 @@
             const pager  = document.getElementById('instPager');
             let page = 1;
 
+            // ---------- Filter kolom ala Excel (Instansi dan Jenis Layanan) ----------
+            const SERVICE_LABEL = { pentest: 'Uji Penetrasi', incident: 'Tanggap Insiden' };
+            const colKey = { institution: (r) => r.dataset.institution, service: (r) => r.dataset.service };
+            const colLabel = { institution: (v) => v, service: (v) => SERVICE_LABEL[v] || v };
+            const colSel = { institution: null, service: null };   // null = semua nilai
+
             const matches = (r) => {
                 const q = search.value.trim().toLowerCase();
-                return (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
+                return (colSel.institution === null || colSel.institution.has(r.dataset.institution)) &&
+                       (colSel.service === null || colSel.service.has(r.dataset.service)) &&
+                       (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
                        (!q || r.dataset.search.includes(q));
             };
+
+            let pop = null, popCol = null, popTrigger = null;
+            const triggers = [...document.querySelectorAll('[data-cf]')];
+            const markTriggers = () => triggers.forEach((t) => t.classList.toggle('is-on', colSel[t.dataset.cf] !== null));
+
+            function closePop() { if (pop) { pop.remove(); pop = null; popCol = null; popTrigger = null; } }
+
+            function placePop() {
+                if (!pop || !popTrigger) return;
+                const r = popTrigger.getBoundingClientRect();
+                if (r.bottom < 0 || r.top > window.innerHeight) { closePop(); return; }   // header keluar layar
+                const h = pop.offsetHeight, below = r.bottom + 6, above = r.top - 6 - h;
+                // muat di bawah header; kalau tidak, naik ke atas; kalau tetap tidak, geser agar seluruhnya terlihat
+                const top = below + h <= window.innerHeight - 8 ? below : (above >= 8 ? above : Math.max(8, window.innerHeight - h - 8));
+                pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+                pop.style.top = top + 'px';
+            }
+
+            function openPop(trigger) {
+                const col = trigger.dataset.cf;
+                if (popCol === col) { closePop(); return; }
+                closePop();
+                popCol = col;
+                popTrigger = trigger;
+
+                // nilai unik beserta jumlah baris
+                const counts = new Map();
+                rows.forEach((r) => { const v = colKey[col](r); counts.set(v, (counts.get(v) || 0) + 1); });
+                const values = [...counts.keys()].sort((a, b) => colLabel[col](a).localeCompare(colLabel[col](b), 'id'));
+
+                pop = document.createElement('div');
+                pop.className = 'cf-pop';
+                pop.innerHTML = (values.length > 6 ? '<input type="search" placeholder="Cari...">' : '') +
+                    '<label class="cf-row"><input type="checkbox" data-all> <b>Pilih semua</b></label><ul class="cf-list"></ul>' +
+                    '<div class="cf-foot"><span data-info></span><button type="button" data-clear>Hapus filter</button></div>';
+                const list = pop.querySelector('.cf-list');
+                const all = pop.querySelector('[data-all]');
+                const info = pop.querySelector('[data-info]');
+
+                const isChecked = (v) => colSel[col] === null || colSel[col].has(v);
+                values.forEach((v) => {
+                    const li = document.createElement('li');
+                    const lab = document.createElement('label');
+                    lab.className = 'cf-row';
+                    lab.dataset.text = colLabel[col](v).toLowerCase();
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox'; cb.value = v; cb.checked = isChecked(v);
+                    const t = document.createElement('span');
+                    t.textContent = colLabel[col](v);          // teks dari data: pakai textContent
+                    const n = document.createElement('span');
+                    n.className = 'n'; n.textContent = counts.get(v);
+                    lab.append(cb, t, n); li.appendChild(lab); list.appendChild(li);
+                });
+
+                const sync = () => {
+                    const boxes = [...list.querySelectorAll('input')];
+                    const on = boxes.filter((b) => b.checked).map((b) => b.value);
+                    all.checked = on.length === boxes.length;
+                    all.indeterminate = on.length > 0 && on.length < boxes.length;
+                    colSel[col] = on.length === boxes.length ? null : new Set(on);
+                    info.textContent = colSel[col] === null ? 'Semua' : on.length + ' dipilih';
+                    markTriggers(); page = 1; render();
+                };
+                list.addEventListener('change', sync);
+                all.addEventListener('change', () => { list.querySelectorAll('input').forEach((b) => (b.checked = all.checked)); sync(); });
+                pop.querySelector('[data-clear]').addEventListener('click', () => { list.querySelectorAll('input').forEach((b) => (b.checked = true)); sync(); });
+                const q = pop.querySelector('input[type=search]');
+                if (q) q.addEventListener('input', () => list.querySelectorAll('.cf-row').forEach((l) => { l.parentElement.style.display = l.dataset.text.includes(q.value.trim().toLowerCase()) ? '' : 'none'; }));
+
+                document.body.appendChild(pop);
+                placePop();
+                all.checked = colSel[col] === null; info.textContent = colSel[col] === null ? 'Semua' : colSel[col].size + ' dipilih';
+                if (colSel[col] !== null) { all.indeterminate = true; all.checked = false; }
+            }
+
+            triggers.forEach((t) => t.addEventListener('click', (e) => { e.stopPropagation(); openPop(t); }));
+            document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target)) closePop(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+            window.addEventListener('scroll', (e) => { if (pop && !pop.contains(e.target)) placePop(); }, true);
+            window.addEventListener('resize', closePop);
 
             function btn(label, target, o = {}) {
                 const b = document.createElement('button');
