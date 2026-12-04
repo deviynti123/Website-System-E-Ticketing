@@ -49,7 +49,7 @@ class TicketHistory
             'assigned'  => ['title' => 'Tim ditugaskan', 'detail' => null, 'tone' => 'info'],
 
             'analysis_saved' => [
-                'title'  => ! empty($meta['continued']) ? 'Hasil analisis dikirim' : 'Draf analisis disimpan',
+                'title'  => ! empty($meta['edited']) ? 'Analisis diperbarui' : (! empty($meta['continued']) ? 'Hasil analisis dikirim' : 'Draf analisis disimpan'),
                 'detail' => isset($meta['with_findings']) ? (int) $meta['with_findings'] . ' kategori ada temuan' : null,
                 'tone'   => 'info',
             ],
@@ -62,11 +62,13 @@ class TicketHistory
 
             'verified' => ! empty($meta['passed'])
                 ? ['title' => 'Verifikasi: persyaratan terpenuhi', 'detail' => null, 'tone' => 'success']
-                : ['title' => 'Verifikasi: perlu perbaikan ulang', 'detail' => null, 'tone' => 'warning'],
+                : ['title' => 'Verifikasi disimpan, belum semua close', 'detail' => null, 'tone' => 'warning'],
+
+            'reopened' => ['title' => 'Tiket dibuka kembali', 'detail' => null, 'tone' => 'warning'],
 
             'closed' => [
                 'title'  => 'Tiket ditutup',
-                'detail' => ($meta['reason'] ?? null) === 'no_findings' ? 'Tidak ada temuan' : null,
+                'detail' => match ($meta['reason'] ?? null) { 'no_findings' => 'Tidak ada temuan', 'all_closed' => 'Semua temuan close', default => null },
                 'tone'   => 'success',
             ],
 

@@ -7,7 +7,9 @@
         $status  = ['open' => 'Open', 'ongoing' => 'On Going', 'closed' => 'Closed'][data_get($ticket, 'status')] ?? 'On Going';
         $statusClass = ['Open' => 'bg-emerald-100 text-emerald-700', 'On Going' => 'bg-amber-100 text-amber-700', 'Closed' => 'bg-red-100 text-red-600'][$status];
         $total   = count($categories);
-        $editable = in_array($stage, ['assigned', 'analysis'], true);
+        $editable  = in_array($stage, ['assigned', 'analysis', 'remediation', 'verification'], true);
+        // Setelah hasil dikirim, analisis masih bisa diperbaiki selama tiket belum ditutup
+        $afterSend = in_array($stage, ['remediation', 'verification'], true);
         $hasOld  = old('findings') !== null;
 
         // Penjelasan untuk tahap yang bukan giliran analis
@@ -54,6 +56,10 @@
                     @else
                         <span class="text-xs text-blue-700">Hanya pengguna dengan role analis yang bisa mengambil tiket.</span>
                     @endif
+                </div>
+            @elseif ($afterSend)
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
+                    Hasil analisis sudah dikirim, tetapi masih bisa diperbaiki sampai tiket ditutup. Status temuan yang sudah ada tetap dipertahankan.
                 </div>
             @elseif (! $editable)
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -106,7 +112,7 @@
             {{-- Form --}}
             <form id="analysis-form" method="POST" action="{{ route('analysis.update', $id) }}"
                   class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;"
-                  data-min="{{ $minAssessed }}" data-editable="{{ $editable ? '1' : '0' }}">
+                  data-min="{{ $minAssessed }}" data-editable="{{ $editable ? '1' : '0' }}" data-after-send="{{ $afterSend ? '1' : '0' }}">
                 @csrf
                 @method('PUT')
 
@@ -229,7 +235,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100" style="padding:1.25rem 1.5rem;">
                     <div class="flex flex-wrap gap-3">
                         <a href="{{ route('dashboard') }}" class="btn-ghost">Kembali</a>
-                        @if ($editable)
+                        @if ($editable && ! $afterSend)
                             <button name="action" value="draft" class="btn-ghost">Simpan Draf</button>
                         @endif
                     </div>
@@ -238,7 +244,7 @@
                         <div class="flex flex-wrap items-center gap-4">
                             <span id="continue-hint" class="text-xs text-slate-500"></span>
                             <button id="btn-continue" name="action" value="continue" class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
-                                <span id="continue-label">Kirim hasil analisis ke instansi</span>
+                                <span id="continue-label">{{ $afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi' }}</span>
                                 <span class="ic"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                             </button>
                         </div>
@@ -311,9 +317,10 @@
 
                 if (!editable || !btnContinue) return;
 
-                continueLabel.textContent = withFindings === 0
-                    ? 'Tutup tiket (tidak ada temuan)'
-                    : 'Kirim hasil analisis ke instansi';
+                const afterSend = form.dataset.afterSend === '1';
+                continueLabel.textContent = afterSend
+                    ? 'Simpan perubahan'
+                    : (withFindings === 0 ? 'Tutup tiket (tidak ada temuan)' : 'Kirim hasil analisis ke instansi');
                 hint.textContent = withFindings === 0
                     ? 'Tidak ada temuan, tiket akan ditutup.'
                     : withFindings + ' kategori ada temuan.';

@@ -40,7 +40,7 @@
             <div data-aos="fade-up" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" style="margin-top:1.5rem;">
                 <span>
                     @if ($stage === 'closed')
-                        Tiket ini sudah selesai, hasil verifikasi tidak bisa diubah lagi.
+                        Tiket ini sudah selesai. Kalau ada yang perlu dikoreksi, buka kembali tiketnya.
                     @elseif ($stage === 'remediation')
                         <b>Verifikasi belum bisa dilakukan.</b> Unggah dokumen perbaikan terlebih dahulu, setelah itu status temuan bisa ditentukan di sini.
                     @else
@@ -49,6 +49,11 @@
                 </span>
                 @if ($stage === 'remediation')
                     <a href="{{ route('remediation.show', $ticketId) }}" class="btn-cta" style="padding:.5rem 1.1rem;">Unggah Dokumen Perbaikan</a>
+                @elseif ($stage === 'closed')
+                    <form method="POST" action="{{ route('remediation.reopen', $ticketId) }}">
+                        @csrf
+                        <button type="submit" class="btn-cta" style="padding:.5rem 1.1rem;">Buka Kembali Tiket</button>
+                    </form>
                 @endif
             </div>
         @endunless
@@ -153,7 +158,10 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 border-t border-slate-100 p-5">
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 p-5">
+                @if ($canVerify)
+                    <span class="text-xs text-slate-500" style="margin-right:auto;">Bisa disimpan dulu dan dilanjutkan nanti. Tiket otomatis ditutup kalau semua temuan close.</span>
+                @endif
                 <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
                 <button type="submit" class="btn-cta" @disabled(! $canVerify)>
                     <span class="ic">

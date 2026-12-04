@@ -172,7 +172,10 @@ class TicketWorkflow
 
         return DB::transaction(function () use ($ticket, $plan, $assessed, $withFindings, $continue, $by) {
             $ticket = $this->lock($ticket);
-            $this->assertStage($ticket, [Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS], 'Analisis kerentanan');
+            $this->assertStage($ticket, [Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS, Ticket::STAGE_REMEDIATION, Ticket::STAGE_VERIFICATION], 'Analisis kerentanan');
+
+            // Setelah hasil dikirim, analisis masih bisa diperbaiki selama tiket belum ditutup (tahap tidak mundur).
+            $afterSend = in_array($ticket->stage, [Ticket::STAGE_REMEDIATION, Ticket::STAGE_VERIFICATION], true);
 
             // Kategori yang dikembalikan ke "belum diuji" dihapus
             $ticket->findings()->whereNotIn('owasp_code', array_keys($plan))->delete();
@@ -192,13 +195,37 @@ class TicketWorkflow
 
                 $row->save();
 
+                // Status temuan yang sudah ada dipertahankan (dicocokkan lewat nama), baris baru mulai dari "open"
+                $oldStatus = $row->items()->get()->mapWithKeys(fn ($i) => [mb_strtolower(trim($i->label)) => $i->status])->all();
+
                 $row->items()->delete();
                 foreach ($p['items'] as $item) {
-                    $row->items()->create($item);
+                    $key = mb_strtolower(trim($item['label']));
+                    $row->items()->create($item + ['status' => $oldStatus[$key] ?? TicketFindingItem::STATUS_OPEN]);
+                }
+
+                // Status kategori ikut dihitung ulang dari temuan di dalamnya
+                if ($p['state'] === 'finding' && $p['items'] !== []) {
+                    $row->load('items');
+                    $row->update(['status' => $row->statusFromItems()]);
                 }
             }
 
             $meta = ['assessed' => $assessed, 'with_findings' => $withFindings, 'continued' => $continue];
+
+            // Perubahan setelah dikirim: tahap tidak berubah, kecuali tidak ada temuan lagi atau semua sudah close
+            if ($afterSend) {
+                $ticket->load('findings.items');
+                $meta['edited'] = true;
+                $this->log($ticket, 'analysis_saved', $by, $meta);
+
+                if ($withFindings === 0 || ($ticket->stage === Ticket::STAGE_VERIFICATION && OwaspProgress::forTicket($ticket)['passed'])) {
+                    $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
+                    $this->log($ticket, 'closed', $by, ['reason' => $withFindings === 0 ? 'no_findings' : 'all_closed']);
+                }
+
+                return $ticket;
+            }
 
             // Dikirim tapi tidak ada temuan sama sekali: tiket selesai
             if ($continue && $withFindings === 0) {
@@ -294,14 +321,32 @@ class TicketWorkflow
             $ticket->load('findings.items');
             $passed = OwaspProgress::forTicket($ticket)['passed'];
 
-            $ticket->update($passed
-                ? ['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]
-                : ['stage' => Ticket::STAGE_REMEDIATION]);
+            // Semua temuan close = tiket ditutup. Kalau belum, tiket tetap di tahap verifikasi (bisa disimpan dan dilanjutkan).
+            if ($passed) {
+                $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
+            }
 
             $this->log($ticket, 'verified', $by, ['passed' => $passed]);
             if ($passed) {
                 $this->log($ticket, 'closed', $by);
             }
+
+            return $ticket;
+        });
+    }
+
+    /** Membuka kembali tiket yang sudah ditutup (misalnya hasil verifikasi perlu dikoreksi). */
+    public function reopen(Ticket $ticket, ?User $by = null): Ticket
+    {
+        return DB::transaction(function () use ($ticket, $by) {
+            $ticket = $this->lock($ticket);
+            $this->assertStage($ticket, [Ticket::STAGE_CLOSED], 'Pembukaan kembali tiket');
+
+            // Tiket yang pernah punya dokumen perbaikan kembali ke verifikasi, selain itu ke analisis
+            $stage = $ticket->remediationReports()->exists() ? Ticket::STAGE_VERIFICATION : Ticket::STAGE_ANALYSIS;
+
+            $ticket->update(['stage' => $stage, 'closed_at' => null]);
+            $this->log($ticket, 'reopened', $by, ['stage' => $stage]);
 
             return $ticket;
         });

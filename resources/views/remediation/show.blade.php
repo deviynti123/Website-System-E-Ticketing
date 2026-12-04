@@ -48,8 +48,25 @@
             </div>
         </div>
 
+        @php $stage = data_get($ticket, 'stage'); $canUpload = $stage === 'remediation'; @endphp
+        @unless ($canUpload)
+            <div data-aos="fade-up" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800" style="margin-top:1.5rem;">
+                <span>
+                    @if (in_array($stage, ['verification', 'closed'], true))
+                        <b>Dokumen perbaikan sudah diunggah</b> (cukup satu kali). Status temuan ditentukan di halaman Hasil Verifikasi.
+                    @else
+                        Dokumen perbaikan bisa diunggah setelah hasil analisis dikirim.
+                    @endif
+                </span>
+                @if (in_array($stage, ['verification', 'closed'], true))
+                    <a href="{{ route('remediation.result', $ticketId) }}" class="btn-cta" style="padding:.5rem 1.1rem;">Buka Hasil Verifikasi</a>
+                @endif
+            </div>
+        @endunless
+
         <form method="POST" action="{{ route('remediation.store', $ticketId) }}" enctype="multipart/form-data"
-              class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up" style="margin-top:1.5rem;">
+              class="rounded-2xl border border-slate-200 bg-white" data-aos="fade-up"
+              style="margin-top:1.5rem; @unless ($canUpload) opacity:.55; pointer-events:none; @endunless" @unless ($canUpload) aria-disabled="true" @endunless>
             @csrf
 
             <div class="border-b border-slate-100 p-5">

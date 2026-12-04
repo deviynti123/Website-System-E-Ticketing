@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/perbaikan-kerentanan/{ticket}', [RemediationController::class, 'store'])->name('remediation.store');
     Route::get('/hasil-verifikasi/{ticket?}', [RemediationController::class, 'result'])->name('remediation.result');
     Route::put('/hasil-verifikasi/{ticket}', [RemediationController::class, 'verify'])->name('remediation.verify');
+    Route::post('/hasil-verifikasi/{ticket}/buka-kembali', [RemediationController::class, 'reopen'])->name('remediation.reopen');
 
     // Buka / unduh berkas yang pernah diunggah (dokumen pengajuan dan laporan perbaikan)
     Route::get('/tiket/{ticket}/dokumen/{document}', [TicketFileController::class, 'document'])->whereNumber('document')->name('files.document');

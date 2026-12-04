@@ -116,8 +116,8 @@ class RemediationController extends Controller
         }
 
         $message = $result->stage === Ticket::STAGE_CLOSED
-            ? 'Hasil verifikasi disimpan. Persyaratan terpenuhi, tiket ditutup.'
-            : 'Hasil verifikasi disimpan. Persyaratan belum terpenuhi, instansi perlu mengunggah perbaikan ulang.';
+            ? 'Hasil verifikasi disimpan. Semua temuan sudah close, tiket ditutup.'
+            : 'Hasil verifikasi disimpan. Belum semua temuan close, Anda bisa melanjutkannya nanti.';
 
         return redirect()->route('remediation.result', $model->code)->with('status', $message);
     }
@@ -126,6 +126,19 @@ class RemediationController extends Controller
     private function withHistory(Ticket $ticket): Ticket
     {
         return $ticket->load(['documents', 'remediationReports.submitter', 'activities.user']);
+    }
+
+    public function reopen(Request $request, TicketWorkflow $workflow, string $ticket)
+    {
+        $model = $this->findModel($ticket);
+
+        try {
+            $workflow->reopen($model, $request->user());
+        } catch (DomainException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
+
+        return redirect()->route('remediation.result', $model->code)->with('status', 'Tiket dibuka kembali.');
     }
 
     private function findModel(string $code): Ticket
