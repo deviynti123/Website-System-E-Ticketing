@@ -24,7 +24,7 @@
         <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500" style="margin-top:.4rem;">{{ $isIncident ? 'Centang kategori insiden yang terjadi. Kategori tanpa centang dianggap tidak terjadi.' : 'Tulis temuan pada tiap kategori OWASP Top 10. Kategori tanpa temuan dianggap aman.' }}</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">{{ $isIncident ? 'Tulis temuan pada tiap kategori insiden. Kategori tanpa temuan dianggap tidak terjadi.' : 'Tulis temuan pada tiap kategori OWASP Top 10. Kategori tanpa temuan dianggap aman.' }}</p>
             </div>
         </div>
 
@@ -113,11 +113,7 @@
                 <div class="border-b border-slate-100 p-5">
                     <h2 class="font-semibold text-slate-900">{{ $isIncident ? 'Penilaian insiden (Ransomware & Defacement)' : 'Penilaian kerentanan (OWASP Top 10)' }}</h2>
                     <p class="text-sm text-slate-500">
-                        @if ($isIncident)
-                            Centang kategori insiden yang terjadi dan isi jumlahnya. Kategori tanpa centang dianggap tidak terjadi.
-                        @else
-                            Klik sebuah kategori, lalu tulis jenis temuan yang ditemukan dan tambahkan baris sesuai kebutuhan. Kategori tanpa temuan dianggap aman.
-                        @endif
+                        Klik sebuah kategori, lalu tulis jenis temuan yang ditemukan dan tambahkan baris sesuai kebutuhan. Kategori tanpa temuan dianggap {{ $isIncident ? 'tidak terjadi' : 'aman' }}.
                     </p>
                 </div>
 
@@ -144,7 +140,8 @@
                 @endunless
 
                 {{-- Kategori OWASP --}}
-                @unless ($isIncident)
+                {{-- Template baris temuan baru --}}
+                @if (true)
                     <template id="line-template">
                         <li data-line class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                             <input type="text" data-label maxlength="150" placeholder="Tulis jenis temuan" name="findings[__CODE__][items][__IDX__][label]"
@@ -159,7 +156,7 @@
                             </button>
                         </li>
                     </template>
-                @endunless
+                @endif
 
                 <div class="space-y-3 p-5 {{ $editable ? '' : 'opacity-60' }}">
                     @foreach ($categories as $c)
@@ -169,39 +166,15 @@
                             $lines = $hasOld
                                 ? collect(old("findings.$code.items", []))->map(fn ($i) => ['label' => trim((string) ($i['label'] ?? '')), 'count' => max(1, (int) ($i['count'] ?? 1))])->values()->all()
                                 : ($sv['items'] ?? []);
+                            // Analisis lama (jumlah tanpa baris temuan): tampilkan sebagai satu baris bernama kategori
+                            if (! $hasOld && empty($lines) && ($sv['state'] ?? '') === 'finding' && ($sv['count'] ?? 0) > 0) {
+                                $lines = [['label' => $c['name'], 'count' => (int) $sv['count']]];
+                            }
                             $hasPicked = collect($lines)->contains(fn ($l) => ($l['label'] ?? '') !== '');
                             if (empty($lines)) { $lines = [['label' => '', 'count' => 1]]; }
                             $state      = $hasPicked ? 'finding' : 'none';
                         @endphp
 
-                        @if ($isIncident)
-                            @php
-                                $incOn    = $hasOld ? ! empty(old("findings.$code.selected")) : (($sv['state'] ?? '') === 'finding');
-                                $incCount = max($hasOld ? (int) old("findings.$code.count", 1) : (int) ($sv['count'] ?? 1), 1);
-                            @endphp
-                            <div data-cat data-state="{{ $incOn ? 'finding' : 'none' }}"
-                                 class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40">
-                                <div data-row style="display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; padding:.9rem 1rem;">
-                                    <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{{ $code }}</span>
-                                    <span class="text-sm font-medium text-slate-800">{{ $c['name'] }}</span>
-                                    @if ($code === $reportedCode)
-                                        <span class="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Dilaporkan</span>
-                                    @endif
-                                    <span data-total-pill class="hidden shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">0 temuan</span>
-
-                                    <label class="flex cursor-pointer items-center" style="margin-left:auto;" title="Centang jika {{ $c['name'] }} terjadi">
-                                        <input type="checkbox" data-item value="1" name="findings[{{ $code }}][selected]" aria-label="{{ $c['name'] }} terjadi"
-                                               class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600" @checked($incOn) @disabled(! $editable)>
-                                    </label>
-                                    <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $incOn ? '' : 'opacity-40' }}">
-                                        <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
-                                        <input type="number" data-count min="1" max="999" value="{{ $incCount }}" name="findings[{{ $code }}][count]"
-                                               class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                        <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
-                                    </div>
-                                </div>
-                            </div>
-                        @else
                         <div data-cat data-state="{{ $state }}" @if ($code === $reportedCode) data-reported @endif
                              class="rounded-xl border border-slate-200 bg-white transition data-[state=finding]:border-red-200 data-[state=finding]:bg-red-50/40 data-[state=safe]:border-emerald-200 data-[state=safe]:bg-emerald-50/40">
 
@@ -259,7 +232,6 @@
                                 </div>
                             </div>
                         </div>
-                        @endif
                     @endforeach
                 </div>
 
