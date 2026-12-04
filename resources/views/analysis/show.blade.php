@@ -378,7 +378,7 @@
                     const list = cat.querySelector('[data-lines]');
                     const row = remove.closest('[data-line]');
                     if (list.children.length > 1) {
-                        row.remove();
+                        collapseRow(row, () => { row.remove(); refresh(); });
                     } else {                      // baris terakhir hanya dikosongkan
                         row.querySelector('[data-label]').value = '';
                         row.querySelector('[data-count]').value = 1;
@@ -399,8 +399,37 @@
                 wrap.innerHTML = tpl.innerHTML.replaceAll('__CODE__', code).replaceAll('__IDX__', String(seq++));
                 const row = wrap.firstElementChild;
                 cat.querySelector('[data-lines]').appendChild(row);
-                row.querySelector('[data-label]').focus();
+                row.querySelector('[data-label]').focus({ preventScroll: true });
+                expandRow(row);
                 refresh();
+            }
+
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const ease = 'cubic-bezier(.22,.8,.3,1)';
+
+            // Baris baru melebar pelan dan memudar masuk, bukan muncul tiba-tiba
+            function expandRow(row) {
+                if (reduceMotion || !row.animate) return;
+                const h = row.offsetHeight;
+                const mt = parseFloat(getComputedStyle(row).marginTop) || 0;
+                row.style.overflow = 'hidden';
+                row.animate([
+                    { height: '0px', marginTop: '0px', opacity: 0, transform: 'translateY(-6px)' },
+                    { height: h + 'px', marginTop: mt + 'px', opacity: 1, transform: 'none' },
+                ], { duration: 320, easing: ease }).onfinish = () => { row.style.overflow = ''; };
+            }
+
+            // Baris yang dihapus menutup pelan sebelum benar-benar hilang
+            function collapseRow(row, done) {
+                if (reduceMotion || !row.animate) { done(); return; }
+                const h = row.offsetHeight;
+                const mt = parseFloat(getComputedStyle(row).marginTop) || 0;
+                row.style.overflow = 'hidden';
+                row.style.pointerEvents = 'none';
+                row.animate([
+                    { height: h + 'px', marginTop: mt + 'px', opacity: 1 },
+                    { height: '0px', marginTop: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderWidth: '0px' },
+                ], { duration: 240, easing: ease, fill: 'forwards' }).onfinish = done;
             }
 
             form.addEventListener('input', (e) => {
