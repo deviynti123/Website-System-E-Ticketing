@@ -6,7 +6,7 @@
 @endphp
 
 <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4" data-aos="fade-up" data-aos-delay="100" style="margin-top:2rem;">
-    <div class="grid flex-1 grid-cols-3 gap-4">
+    <div class="flex-1" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:1rem; min-width:0;">
         <div>
             <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>
             <div class="font-semibold text-blue-600">{{ $id }}</div>
@@ -22,6 +22,7 @@
             <div class="text-[11px] uppercase text-slate-400">Tim Bertugas</div>
             <div class="font-semibold text-slate-800">{{ $team }}</div>
         </div>
+        <x-ticket-schedule :ticket="$ticket" />
     </div>
-    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">On Going</span>
+    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700" style="flex-shrink:0; margin-left:1.25rem; align-self:flex-start;">On Going</span>
 </div>

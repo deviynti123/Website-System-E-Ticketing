@@ -58,8 +58,11 @@
                     @endif
                 </div>
             @elseif ($afterSend)
-                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                    Hasil analisis sudah dikirim, tetapi masih bisa diperbaiki sampai tiket ditutup. Status temuan yang sudah ada tetap dipertahankan.
+                <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
+                    <span>Hasil analisis sudah dikirim, tetapi masih bisa diperbaiki sampai tiket ditutup. Status temuan yang sudah ada tetap dipertahankan.</span>
+                    <a href="{{ $stage === 'remediation' ? route('remediation.show', $id) : route('remediation.result', $id) }}" class="btn-cta" style="padding:.5rem 1.1rem;">
+                        {{ $stage === 'remediation' ? 'Lanjut: Unggah Dokumen Perbaikan' : 'Lanjut: Hasil Verifikasi' }}
+                    </a>
                 </div>
             @elseif (! $editable)
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="200" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -70,7 +73,7 @@
             {{-- Ticket summary --}}
             @if ($ticket)
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="300" class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
-                    <div class="grid flex-1 grid-cols-3 gap-4">
+                    <div class="flex-1" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:1rem; min-width:0;">
                         <div>
                             <div class="text-[11px] uppercase text-slate-400">ID Tiket</div>
                             <div class="font-semibold text-blue-600">{{ $id }}</div>
@@ -86,8 +89,9 @@
                             <div class="text-[11px] uppercase text-slate-400">Tim Bertugas</div>
                             <div class="font-semibold text-slate-800">{{ $team }}</div>
                         </div>
+                        <x-ticket-schedule :ticket="$ticket" />
                     </div>
-                    <span class="rounded-full px-3 py-1 text-xs font-medium {{ $statusClass }}">{{ $status }}</span>
+                    <span class="rounded-full px-3 py-1 text-xs font-medium {{ $statusClass }}" style="flex-shrink:0; margin-left:1.25rem; align-self:flex-start;">{{ $status }}</span>
                 </div>
             @endif
 

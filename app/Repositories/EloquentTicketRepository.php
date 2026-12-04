@@ -108,6 +108,9 @@ class EloquentTicketRepository implements TicketRepository
             'finding_items' => $t->findings->where('count', '>', 0)->mapWithKeys(fn ($f) => [$f->owasp_code => $f->items->pluck('label')->all()])->all(),
             // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
             'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
+            'start_date'    => $t->start_date?->toDateString(),
+            'end_date'      => $t->end_date?->toDateString(),
+            'closed'        => $t->stage === Ticket::STAGE_CLOSED,
         ];
     }
 
