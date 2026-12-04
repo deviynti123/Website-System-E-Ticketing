@@ -239,21 +239,23 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100" style="padding:1.25rem 1.5rem;">
                     <div class="flex flex-wrap gap-3">
                         <a href="{{ route('dashboard') }}" class="btn-ghost">Kembali</a>
-                        @if ($editable && ! $afterSend)
-                            <button name="action" value="draft" class="btn-ghost">Simpan</button>
+                        @if ($editable)
+                            <button type="submit" id="btn-empty" name="action" value="continue" style="display:none"
+                                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                                    data-label="Close tiket">Close tiket</button>
                         @endif
                     </div>
 
                     @if ($editable)
                         <div class="flex flex-wrap items-center justify-end gap-4" style="margin-left:auto;">
                             <span id="continue-hint" class="text-xs text-slate-500"></span>
+                            @unless ($afterSend)
+                                <button name="action" value="draft" class="btn-cta" style="padding:.6rem 1.3rem;">Simpan</button>
+                            @endunless
                             <button id="btn-continue" name="action" value="continue" class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
                                 <span id="continue-label">{{ $afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi' }}</span>
                                 <span class="ic"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                             </button>
-                            <button type="submit" id="btn-empty" name="action" value="continue" style="display:none"
-                                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-                                    data-label="Close tiket">Close tiket</button>
                         </div>
                     @endif
                 </div>
