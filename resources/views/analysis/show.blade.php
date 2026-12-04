@@ -245,7 +245,7 @@
                     </div>
 
                     @if ($editable)
-                        <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex flex-wrap items-center justify-end gap-4" style="margin-left:auto;">
                             <span id="continue-hint" class="text-xs text-slate-500"></span>
                             <button id="btn-continue" name="action" value="continue" class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
                                 <span id="continue-label">{{ $afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi' }}</span>
@@ -253,7 +253,7 @@
                             </button>
                             <button type="submit" id="btn-empty" name="action" value="continue" style="display:none"
                                     class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-                                    data-label="Tutup tiket tanpa temuan">Tutup tiket tanpa temuan</button>
+                                    data-label="Close tiket">Close tiket</button>
                         </div>
                     @endif
                 </div>
@@ -336,7 +336,7 @@
 
                 continueLabel.textContent = afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi';
                 hint.textContent = empty
-                    ? 'Belum ada temuan. Tulis temuan di kategori di atas, atau tutup tiket jika memang tidak ada.'
+                    ? 'Belum ada temuan.'
                     : withFindings + ' kategori ada temuan.';
             }
 
@@ -352,7 +352,7 @@
                 if (btnEmpty.dataset.armed === '1') return;      // klik kedua: kirim
                 e.preventDefault();                              // klik pertama: minta konfirmasi
                 btnEmpty.dataset.armed = '1';
-                btnEmpty.textContent = 'Klik lagi untuk menutup tiket';
+                btnEmpty.textContent = 'Klik lagi untuk close';
                 btnEmpty.style.borderColor = '#fca5a5';
                 btnEmpty.style.background = '#fef2f2';
                 btnEmpty.style.color = '#b91c1c';
