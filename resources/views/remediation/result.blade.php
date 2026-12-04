@@ -9,7 +9,7 @@
             'partially_open' => 'bg-amber-50 text-amber-700 ring-amber-200',
             'close'          => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
         ];
-        $labels = ['open' => 'open', 'partially_open' => 'partially open', 'close' => 'close'];
+        $labels = ['open' => 'open', 'partially_open' => 'partially close', 'close' => 'close'];
     @endphp
 
     <div class="mx-auto max-w-4xl px-4 py-8">

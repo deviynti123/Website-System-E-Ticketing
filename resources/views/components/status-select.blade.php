@@ -1,4 +1,4 @@
-@props(['name', 'value', 'options' => ['open' => 'open', 'partially_open' => 'partially open', 'close' => 'close']])
+@props(['name', 'value', 'options' => ['open' => 'open', 'partially_open' => 'partially close', 'close' => 'close']])
 
 {{-- Dropdown status kustom: field tersembunyi ikut terkirim bersama form. Gaya dan skripnya ada di layout. --}}
 <div {{ $attributes->merge(['class' => 'ss']) }} data-ss data-value="{{ $value }}">
