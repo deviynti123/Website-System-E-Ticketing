@@ -418,7 +418,9 @@
                                  (!q0 || r.dataset.search.includes(q0));
                     if (pass) counts.set(v, counts.get(v) + 1);
                 });
-                const values = [...counts.keys()].sort((a, b) => colLabel[col](a).localeCompare(colLabel[col](b), 'id'));
+                const values = [...counts.keys()]
+                    .filter((v) => counts.get(v) > 0 || (colSel[col] !== null && colSel[col].has(v)))
+                    .sort((a, b) => colLabel[col](a).localeCompare(colLabel[col](b), 'id'));
 
                 pop = document.createElement('div');
                 pop.className = 'cf-pop';
@@ -441,7 +443,7 @@
                     t.textContent = colLabel[col](v);          // teks dari data: pakai textContent
                     const n = document.createElement('span');
                     n.className = 'n'; n.textContent = counts.get(v);
-                    if (counts.get(v) === 0) lab.style.opacity = '.45';
+                    if (counts.get(v) === 0) { n.style.color = '#dc2626'; n.title = 'Tidak ada tiket dengan filter lain yang sedang aktif'; }
                     lab.append(cb, t, n); li.appendChild(lab); list.appendChild(li);
                 });
 
@@ -450,8 +452,9 @@
                     const on = boxes.filter((b) => b.checked).map((b) => b.value);
                     all.checked = on.length === boxes.length;
                     all.indeterminate = on.length > 0 && on.length < boxes.length;
-                    colSel[col] = on.length === boxes.length ? null : new Set(on);
-                    info.textContent = colSel[col] === null ? 'Semua' : on.length + ' dipilih';
+                    // tidak ada yang dicentang = tidak memfilter (tampil semua), supaya pengguna bisa melepas semua lalu memilih satu
+                    colSel[col] = (on.length === boxes.length || on.length === 0) ? null : new Set(on);
+                    info.textContent = on.length === 0 ? 'Tidak ada yang dipilih (tampil semua)' : (colSel[col] === null ? 'Semua' : on.length + ' dipilih');
                     markTriggers(); page = 1; render();
                 };
                 list.addEventListener('change', sync);
