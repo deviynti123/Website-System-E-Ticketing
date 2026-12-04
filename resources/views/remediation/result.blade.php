@@ -159,9 +159,6 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 p-5">
-                @if ($canVerify)
-                    <span class="text-xs text-slate-500" style="margin-right:auto;">Bisa disimpan dulu dan dilanjutkan nanti. Tiket otomatis ditutup kalau semua temuan close.</span>
-                @endif
                 <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
                 <button type="submit" class="btn-cta" @disabled(! $canVerify)>
                     <span class="ic">
