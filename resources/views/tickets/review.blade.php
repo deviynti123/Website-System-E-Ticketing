@@ -117,14 +117,16 @@
             </label>
             @error('commitment') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
 
-            <div class="flex items-center justify-between">
-                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="btn-ghost">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
                     Kembali
                 </a>
-                <button type="submit" class="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700">
+                <button type="submit" class="btn-cta" style="padding:.6rem 1.1rem .6rem 1.3rem;">
                     Konfirmasi &amp; Kirim Tiket
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4-7-8-1Z"/></svg>
+                    <span class="ic">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+                    </span>
                 </button>
             </div>
         </form>
