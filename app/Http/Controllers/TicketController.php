@@ -7,12 +7,9 @@ use App\Services\TicketWorkflow;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 
 class TicketController extends Controller
 {
-    private const TEAMS = ['James Smith', 'Jane Doe', 'Tim A', 'Tim B'];
-
     private const FIELDS = [
         'institution_name', 'institution_number', 'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
@@ -33,7 +30,6 @@ class TicketController extends Controller
         $request->session()->put('ticket_code', $ticketCode);
 
         return view('tickets.create', [
-            'teams'      => self::TEAMS,
             'ticketCode' => $ticketCode,
         ]);
     }
@@ -63,7 +59,7 @@ class TicketController extends Controller
             'pic_phone'          => ['required', 'string', 'max:20'],
             'nda_file'           => [$hasNda ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
             'letter_file'        => [$hasLetter ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
-            'team'               => ['required', Rule::in(self::TEAMS)],
+            'team'               => ['required', 'string', 'max:100'],
             'team_email'         => ['required', 'email', 'max:150'],
             'start_date'         => ['required', 'date'],
             'end_date'           => ['required', 'date', 'after_or_equal:start_date'],

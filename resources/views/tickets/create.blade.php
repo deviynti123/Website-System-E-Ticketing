@@ -103,16 +103,7 @@
             <x-form-section slug="team" number="" title="Pemilihan Tim" desc="Tentukan tim penguji dan jadwal pengujian." :icon="$ic['team']"
                             badge="Wajib diisi" done-label="Terisi Lengkap">
                 <div class="grid gap-5 rounded-xl border-2 border-dashed border-slate-200 p-5 md:grid-cols-2">
-                    <div>
-                        <label for="team" class="mb-1.5 block text-xs font-medium text-slate-600">Tim Bertugas <span class="text-red-500">*</span></label>
-                        <select id="team" name="team" class="w-full rounded-lg border bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 {{ $errors->has('team') ? 'border-red-400' : 'border-slate-200' }}">
-                            <option value="">Pilih tim penguji</option>
-                            @foreach ($teams as $team)
-                                <option value="{{ $team }}" @selected(old('team', $d['team'] ?? '') === $team)>{{ $team }}</option>
-                            @endforeach
-                        </select>
-                        @error('team') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                    </div>
+                    <x-form-field label="Tim Bertugas" name="team" :icon="$ic['team']" required :value="$d['team'] ?? null" placeholder="Masukkan nama tim penguji" />
                     <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="Masukkan Email PIC" />
                     <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$d['start_date'] ?? null" />
                     <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$d['end_date'] ?? null" />
