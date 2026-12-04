@@ -24,7 +24,7 @@
         <div class="flex items-start justify-between" data-aos="fade-down" style="margin-top:.5rem;">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Analisis Kerentanan</h1>
-                <p class="text-sm text-slate-500" style="margin-top:.4rem;">{{ $isIncident ? 'Centang kategori insiden yang terjadi. Kategori tanpa centang dianggap tidak terjadi.' : 'Centang jenis temuan pada tiap kategori OWASP Top 10. Kategori tanpa centang dianggap aman.' }}</p>
+                <p class="text-sm text-slate-500" style="margin-top:.4rem;">{{ $isIncident ? 'Centang kategori insiden yang terjadi. Kategori tanpa centang dianggap tidak terjadi.' : 'Tulis temuan pada tiap kategori OWASP Top 10. Kategori tanpa temuan dianggap aman.' }}</p>
             </div>
         </div>
 
@@ -116,7 +116,7 @@
                         @if ($isIncident)
                             Centang kategori insiden yang terjadi dan isi jumlahnya. Kategori tanpa centang dianggap tidak terjadi.
                         @else
-                            Klik sebuah kategori untuk membuka subkategorinya, lalu centang jenis temuan yang ditemukan. Kategori tanpa centang dianggap aman.
+                            Klik sebuah kategori, lalu tulis jenis temuan yang ditemukan dan tambahkan baris sesuai kebutuhan. Kategori tanpa temuan dianggap aman.
                         @endif
                     </p>
                 </div>
@@ -144,16 +144,33 @@
                 @endunless
 
                 {{-- Kategori OWASP --}}
+                @unless ($isIncident)
+                    <template id="line-template">
+                        <li data-line class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                            <input type="text" data-label maxlength="150" placeholder="Tulis jenis temuan" name="findings[__CODE__][items][__IDX__][label]"
+                                   class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm">
+                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white opacity-40">
+                                <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900">&minus;</button>
+                                <input type="number" data-count min="1" max="999" value="1" name="findings[__CODE__][items][__IDX__][count]" class="w-12 border-0 p-1 text-center text-sm">
+                                <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900">+</button>
+                            </div>
+                            <button type="button" data-remove title="Hapus baris" aria-label="Hapus baris" class="shrink-0 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                            </button>
+                        </li>
+                    </template>
+                @endunless
+
                 <div class="space-y-3 p-5 {{ $editable ? '' : 'opacity-60' }}">
                     @foreach ($categories as $c)
                         @php
                             $code       = $c['code'];
                             $sv         = $saved[$code] ?? null;
-                            $subItems   = $catalog[$code] ?? [];
-                            $savedItems = $sv['items'] ?? [];
-                            $hasPicked  = $hasOld
-                                ? collect(old("findings.$code.items", []))->contains(fn ($i) => ! empty($i['selected']))
-                                : ! empty($savedItems);
+                            $lines = $hasOld
+                                ? collect(old("findings.$code.items", []))->map(fn ($i) => ['label' => trim((string) ($i['label'] ?? '')), 'count' => max(1, (int) ($i['count'] ?? 1))])->values()->all()
+                                : ($sv['items'] ?? []);
+                            $hasPicked = collect($lines)->contains(fn ($l) => ($l['label'] ?? '') !== '');
+                            if (empty($lines)) { $lines = [['label' => '', 'count' => 1]]; }
                             $state      = $hasPicked ? 'finding' : 'none';
                         @endphp
 
@@ -205,64 +222,38 @@
                                 <div style="min-height:0;overflow:hidden">
                                 <div class="border-t border-slate-100 px-4 py-4">
                                 <p class="text-xs text-slate-500">
-                                    Pilih jenis kerentanan yang ditemukan. Jumlah temuan kategori dihitung dari subkategori yang dipilih.
+                                    Tulis jenis temuan yang ditemukan, lalu isi jumlahnya. Tambahkan baris lain kalau ada lebih dari satu.
                                 </p>
 
-                                <ul class="mt-3 space-y-2">
-                                    @foreach ($subItems as $key => $label)
-                                        @php
-                                            $sel = $hasOld ? (bool) old("findings.$code.items.$key.selected") : isset($savedItems[$key]);
-                                            $cnt = $hasOld ? (int) old("findings.$code.items.$key.count", 1) : (int) ($savedItems[$key]['count'] ?? 1);
-                                            $cnt = max($cnt, 1);
-                                        @endphp
-                                        <li class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                                            <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
-                                                <input type="checkbox" data-item
-                                                       name="findings[{{ $code }}][items][{{ $key }}][selected]" value="1"
-                                                       class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600"
-                                                       @checked($sel) @disabled(! $editable)>
-                                                <span class="truncate">{{ $label }}</span>
-                                                @if (str_starts_with($key, 'CWE-'))
-                                                    <span class="shrink-0 text-[11px] text-slate-400">{{ $key }}</span>
-                                                @endif
-                                            </label>
-                                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $sel ? '' : 'opacity-40' }}">
+                                <ul data-lines class="mt-3 space-y-2" style="list-style:none; padding:0;">
+                                    @foreach ($lines as $i => $line)
+                                        <li data-line class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                            <input type="text" data-label maxlength="150" placeholder="Tulis jenis temuan"
+                                                   name="findings[{{ $code }}][items][{{ $i }}][label]" value="{{ $line['label'] }}"
+                                                   class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm" @disabled(! $editable)>
+                                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ ($line['label'] ?? '') !== '' ? '' : 'opacity-40' }}">
                                                 <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
-                                                <input type="number" data-count min="1" max="999" value="{{ $cnt }}"
-                                                       name="findings[{{ $code }}][items][{{ $key }}][count]"
+                                                <input type="number" data-count min="1" max="999" value="{{ $line['count'] }}"
+                                                       name="findings[{{ $code }}][items][{{ $i }}][count]"
                                                        class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
                                                 <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
                                             </div>
+                                            @if ($editable)
+                                                <button type="button" data-remove title="Hapus baris" aria-label="Hapus baris"
+                                                        class="shrink-0 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                                </button>
+                                            @endif
                                         </li>
                                     @endforeach
-
-                                    {{-- Lainnya --}}
-                                    @php
-                                        $otherSaved = $savedItems['OTHER'] ?? null;
-                                        $otherSel   = $hasOld ? (bool) old("findings.$code.items.OTHER.selected") : $otherSaved !== null;
-                                        $otherCnt   = max($hasOld ? (int) old("findings.$code.items.OTHER.count", 1) : (int) ($otherSaved['count'] ?? 1), 1);
-                                        $otherLabel = $hasOld ? old("findings.$code.items.OTHER.label", '') : ($otherSaved['label'] ?? '');
-                                        if ($otherLabel === 'Lainnya') { $otherLabel = ''; }
-                                    @endphp
-                                    <li class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2">
-                                        <label class="flex min-w-0 flex-1 items-center gap-2.5 text-sm text-slate-700">
-                                            <input type="checkbox" data-item
-                                                   name="findings[{{ $code }}][items][OTHER][selected]" value="1"
-                                                   class="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600"
-                                                   @checked($otherSel) @disabled(! $editable)>
-                                            <input type="text" maxlength="150" placeholder="Lainnya (tulis jenis temuan)"
-                                                   name="findings[{{ $code }}][items][OTHER][label]" value="{{ $otherLabel }}"
-                                                   class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm" @disabled(! $editable)>
-                                        </label>
-                                        <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ $otherSel ? '' : 'opacity-40' }}">
-                                            <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
-                                            <input type="number" data-count min="1" max="999" value="{{ $otherCnt }}"
-                                                   name="findings[{{ $code }}][items][OTHER][count]"
-                                                   class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                            <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
-                                        </div>
-                                    </li>
                                 </ul>
+
+                                @if ($editable)
+                                    <button type="button" data-add data-code="{{ $code }}" class="btn-ghost" style="margin-top:.75rem; padding:.4rem .9rem; font-size:.8125rem;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                                        Tambah temuan
+                                    </button>
+                                @endif
 
                             </div>
                                 </div>
@@ -315,10 +306,16 @@
             const hint = document.getElementById('continue-hint');
 
             const num = (el) => Math.max(parseInt(el && el.value, 10) || 0, 0);
-            const picked = (cat) => [...cat.querySelectorAll('[data-item]:checked')];
+            // Baris yang dihitung: Insiden = kotak dicentang; Pengujian = baris dengan label terisi
+            const rowActive = (row) => row.matches('[data-line]')
+                ? row.querySelector('[data-label]').value.trim() !== ''
+                : row.querySelector('[data-item]').checked;
+            const rowsOf = (cat) => [...cat.querySelectorAll('[data-line], [data-row]')];
+            const picked = (cat) => rowsOf(cat).filter(rowActive);
             const categoryTotal = (cat) => picked(cat).reduce(
-                (sum, cb) => sum + num(cb.closest('li, [data-row]').querySelector('[data-count]')), 0
+                (sum, row) => sum + num(row.querySelector('[data-count]')), 0
             );
+            let seq = 1000;
 
             const isOpen = (cat) => !!cat.querySelector('[data-toggle]') && cat.querySelector('[data-toggle]').getAttribute('aria-expanded') === 'true';
             const setPanel = (cat, open) => {
@@ -338,8 +335,8 @@
                     const hasFinding = picked(cat).length > 0;
                     cat.dataset.state = hasFinding ? 'finding' : 'none';
 
-                    cat.querySelectorAll('[data-item]').forEach((cb) => {
-                        cb.closest('li, [data-row]').querySelector('[data-stepper]').classList.toggle('opacity-40', !cb.checked);
+                    rowsOf(cat).forEach((row) => {
+                        row.querySelector('[data-stepper]').classList.toggle('opacity-40', !rowActive(row));
                     });
 
                     const catTotal = hasFinding ? categoryTotal(cat) : 0;
@@ -371,6 +368,24 @@
                     return;
                 }
 
+                const add = e.target.closest('[data-add]');
+                if (add && editable) { addLine(add.closest('[data-cat]'), add.dataset.code); return; }
+
+                const remove = e.target.closest('[data-remove]');
+                if (remove && editable) {
+                    const cat = remove.closest('[data-cat]');
+                    const list = cat.querySelector('[data-lines]');
+                    const row = remove.closest('[data-line]');
+                    if (list.children.length > 1) {
+                        row.remove();
+                    } else {                      // baris terakhir hanya dikosongkan
+                        row.querySelector('[data-label]').value = '';
+                        row.querySelector('[data-count]').value = 1;
+                    }
+                    refresh();
+                    return;
+                }
+
                 const step = e.target.closest('[data-dec], [data-inc]');
                 if (step && editable) {
                     const input = step.parentElement.querySelector('[data-count]');
@@ -386,8 +401,27 @@
                 if (e.target.matches('[data-item]')) refresh();
             });
 
+            function addLine(cat, code) {
+                const tpl = document.getElementById('line-template');
+                if (!tpl) return;
+                const wrap = document.createElement('ul');
+                wrap.innerHTML = tpl.innerHTML.replaceAll('__CODE__', code).replaceAll('__IDX__', String(seq++));
+                const row = wrap.firstElementChild;
+                cat.querySelector('[data-lines]').appendChild(row);
+                row.querySelector('[data-label]').focus();
+                refresh();
+            }
+
             form.addEventListener('input', (e) => {
-                if (e.target.matches('[data-count]')) refresh();
+                if (e.target.matches('[data-count], [data-label]')) refresh();
+            });
+
+            // Enter di kolom temuan menambah baris baru (bukan mengirim formulir)
+            form.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' || !e.target.matches('[data-label]') || !editable) return;
+                e.preventDefault();
+                const cat = e.target.closest('[data-cat]');
+                if (e.target.value.trim() !== '') addLine(cat, cat.querySelector('[data-add]').dataset.code);
             });
 
             // Buka otomatis kategori yang ada temuannya
