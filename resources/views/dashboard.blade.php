@@ -232,6 +232,7 @@
                            class="rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 </div>
 
+                <button type="button" id="instResetAll" style="display:none; border:0; background:none; color:#2563eb; font-size:.8125rem; font-weight:600; cursor:pointer;">Hapus semua filter</button>
                 <select id="instFinding" aria-label="Filter temuan" style="width:11.5rem; max-width:100%; padding-top:.4rem; padding-bottom:.4rem; font-size:.8125rem;"
                         class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     <option value="all">Semua Temuan</option>
@@ -321,7 +322,10 @@
                     @endforeach
 
                     <tr id="instEmpty" class="hidden">
-                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td>
+                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
+                            <span id="instEmptyMsg">Tidak ada data yang cocok.</span>
+                            <button type="button" id="instEmptyReset" class="btn-ghost" style="display:none; margin:.9rem auto 0; padding:.4rem 1rem; font-size:.8125rem;">Hapus semua filter</button>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -362,7 +366,25 @@
 
             let pop = null, popCol = null, popTrigger = null;
             const triggers = [...document.querySelectorAll('[data-cf]')];
-            const markTriggers = () => triggers.forEach((t) => t.classList.toggle('is-on', colSel[t.dataset.cf] !== null));
+            const resetAllBtn = document.getElementById('instResetAll');
+            const emptyReset = document.getElementById('instEmptyReset');
+            const emptyMsg = document.getElementById('instEmptyMsg');
+            const anyFilter = () => colSel.institution !== null || colSel.service !== null || selFinding.value !== 'all' || search.value.trim() !== '';
+            const colFilterOn = () => colSel.institution !== null || colSel.service !== null;
+            const markTriggers = () => {
+                triggers.forEach((t) => t.classList.toggle('is-on', colSel[t.dataset.cf] !== null));
+                resetAllBtn.style.display = anyFilter() ? '' : 'none';
+            };
+            function clearAll() {
+                colSel.institution = null; colSel.service = null;
+                selFinding.value = 'all'; search.value = '';
+                closePop(); markTriggers(); page = 1; render();
+            }
+            resetAllBtn.addEventListener('click', clearAll);
+            emptyReset.addEventListener('click', clearAll);
+            // dipakai saat kotak pencarian atau dropdown temuan berubah
+            [search, selFinding].forEach((el) => el.addEventListener('input', markTriggers));
+            selFinding.addEventListener('change', markTriggers);
 
             function closePop() { if (pop) { pop.remove(); pop = null; popCol = null; popTrigger = null; } }
 
@@ -385,8 +407,17 @@
                 popTrigger = trigger;
 
                 // nilai unik beserta jumlah baris
-                const counts = new Map();
-                rows.forEach((r) => { const v = colKey[col](r); counts.set(v, (counts.get(v) || 0) + 1); });
+                const other = col === 'institution' ? 'service' : 'institution';
+                const q0 = search.value.trim().toLowerCase();
+                const counts = new Map();   // jumlah baris yang masih lolos filter lain (0 = pasti kosong jika dipilih)
+                rows.forEach((r) => {
+                    const v = colKey[col](r);
+                    if (!counts.has(v)) counts.set(v, 0);
+                    const pass = (colSel[other] === null || colSel[other].has(colKey[other](r))) &&
+                                 (selFinding.value === 'all' || r.dataset.findings.split(' ').includes(selFinding.value)) &&
+                                 (!q0 || r.dataset.search.includes(q0));
+                    if (pass) counts.set(v, counts.get(v) + 1);
+                });
                 const values = [...counts.keys()].sort((a, b) => colLabel[col](a).localeCompare(colLabel[col](b), 'id'));
 
                 pop = document.createElement('div');
@@ -410,6 +441,7 @@
                     t.textContent = colLabel[col](v);          // teks dari data: pakai textContent
                     const n = document.createElement('span');
                     n.className = 'n'; n.textContent = counts.get(v);
+                    if (counts.get(v) === 0) lab.style.opacity = '.45';
                     lab.append(cb, t, n); li.appendChild(lab); list.appendChild(li);
                 });
 
@@ -461,6 +493,12 @@
 
                 rows.forEach((r) => r.classList.toggle('hidden', !slice.has(r)));
                 empty.classList.toggle('hidden', filtered.length > 0);
+                if (filtered.length === 0) {
+                    const active = anyFilter();
+                    emptyMsg.textContent = active ? 'Tidak ada tiket yang cocok dengan filter yang sedang aktif.' : 'Tidak ada data yang cocok.';
+                    emptyReset.style.display = active ? 'flex' : 'none';
+                }
+                markTriggers();
                 shown.textContent = filtered.length ? (start + 1) + ' - ' + (start + slice.size) : '0';
                 total.textContent = filtered.length;
 
