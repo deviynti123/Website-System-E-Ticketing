@@ -247,6 +247,9 @@
                                 <span id="continue-label">{{ $afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi' }}</span>
                                 <span class="ic"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
                             </button>
+                            <button type="submit" id="btn-empty" name="action" value="continue" style="display:none"
+                                    class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                                    data-label="Tutup tiket tanpa temuan">Tutup tiket tanpa temuan</button>
                         </div>
                     @endif
                 </div>
@@ -272,6 +275,7 @@
             const btnContinue = document.getElementById('btn-continue');
             const continueLabel = document.getElementById('continue-label');
             const hint = document.getElementById('continue-hint');
+            const btnEmpty = document.getElementById('btn-empty');
 
             const num = (el) => Math.max(parseInt(el && el.value, 10) || 0, 0);
             // Baris yang dihitung: Insiden = kotak dicentang; Pengujian = baris dengan label terisi
@@ -315,16 +319,41 @@
                 statFindings.textContent = withFindings;
                 statTotal.textContent = total;
 
-                if (!editable || !btnContinue) return;
+                if (!editable || !btnContinue || !btnEmpty) return;
 
                 const afterSend = form.dataset.afterSend === '1';
-                continueLabel.textContent = afterSend
-                    ? 'Simpan perubahan'
-                    : (withFindings === 0 ? 'Tutup tiket (tidak ada temuan)' : 'Kirim hasil analisis ke instansi');
-                hint.textContent = withFindings === 0
-                    ? 'Tidak ada temuan, tiket akan ditutup.'
+                const empty = withFindings === 0;
+
+                // Belum ada temuan: tombol utama disembunyikan supaya tiket tidak tertutup tanpa sengaja.
+                // Menutup tiket tanpa temuan memakai tombol kecil terpisah yang butuh dua kali klik.
+                btnContinue.style.display = empty ? 'none' : '';
+                btnEmpty.style.display = empty ? '' : 'none';
+                if (!empty) disarm();
+
+                continueLabel.textContent = afterSend ? 'Simpan perubahan' : 'Kirim hasil analisis ke instansi';
+                hint.textContent = empty
+                    ? 'Belum ada temuan. Tulis temuan di kategori di atas, atau tutup tiket jika memang tidak ada.'
                     : withFindings + ' kategori ada temuan.';
             }
+
+            // Pengaman dua langkah untuk menutup tiket tanpa temuan
+            let armTimer = null;
+            function disarm() {
+                clearTimeout(armTimer);
+                btnEmpty.dataset.armed = '0';
+                btnEmpty.textContent = btnEmpty.dataset.label;
+                btnEmpty.style.borderColor = btnEmpty.style.background = btnEmpty.style.color = '';
+            }
+            if (btnEmpty) btnEmpty.addEventListener('click', (e) => {
+                if (btnEmpty.dataset.armed === '1') return;      // klik kedua: kirim
+                e.preventDefault();                              // klik pertama: minta konfirmasi
+                btnEmpty.dataset.armed = '1';
+                btnEmpty.textContent = 'Klik lagi untuk menutup tiket';
+                btnEmpty.style.borderColor = '#fca5a5';
+                btnEmpty.style.background = '#fef2f2';
+                btnEmpty.style.color = '#b91c1c';
+                armTimer = setTimeout(disarm, 4000);
+            });
 
             form.addEventListener('click', (e) => {
                 const toggle = e.target.closest('[data-toggle]');
