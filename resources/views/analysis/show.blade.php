@@ -146,11 +146,7 @@
                         <li data-line class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                             <input type="text" data-label maxlength="150" placeholder="Tulis jenis temuan" name="findings[__CODE__][items][__IDX__][label]"
                                    class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm">
-                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white opacity-40">
-                                <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900">&minus;</button>
-                                <input type="number" data-count min="1" max="999" value="1" name="findings[__CODE__][items][__IDX__][count]" class="w-12 border-0 p-1 text-center text-sm">
-                                <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900">+</button>
-                            </div>
+                            <input type="hidden" data-count name="findings[__CODE__][items][__IDX__][count]" value="1">
                             <button type="button" data-remove title="Hapus baris" aria-label="Hapus baris" class="shrink-0 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600">
                                 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
                             </button>
@@ -195,7 +191,7 @@
                                 <div style="min-height:0;overflow:hidden">
                                 <div class="border-t border-slate-100 px-4 py-4">
                                 <p class="text-xs text-slate-500">
-                                    Tulis jenis temuan yang ditemukan, lalu isi jumlahnya. Tambahkan baris lain kalau ada lebih dari satu.
+                                    Tulis jenis temuan yang ditemukan. Satu baris berarti satu temuan, tambahkan baris lain kalau ada lebih dari satu.
                                 </p>
 
                                 <ul data-lines class="mt-3 space-y-2" style="list-style:none; padding:0;">
@@ -204,13 +200,7 @@
                                             <input type="text" data-label maxlength="150" placeholder="Tulis jenis temuan"
                                                    name="findings[{{ $code }}][items][{{ $i }}][label]" value="{{ $line['label'] }}"
                                                    class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm" @disabled(! $editable)>
-                                            <div data-stepper class="flex shrink-0 items-center rounded-lg border border-slate-200 bg-white {{ ($line['label'] ?? '') !== '' ? '' : 'opacity-40' }}">
-                                                <button type="button" data-dec class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>&minus;</button>
-                                                <input type="number" data-count min="1" max="999" value="{{ $line['count'] }}"
-                                                       name="findings[{{ $code }}][items][{{ $i }}][count]"
-                                                       class="w-12 border-0 p-1 text-center text-sm" @disabled(! $editable)>
-                                                <button type="button" data-inc class="cursor-pointer px-2 py-1 text-slate-500 transition-colors hover:text-slate-900" @disabled(! $editable)>+</button>
-                                            </div>
+                                            <input type="hidden" data-count name="findings[{{ $code }}][items][{{ $i }}][count]" value="{{ $line['count'] }}">
                                             @if ($editable)
                                                 <button type="button" data-remove title="Hapus baris" aria-label="Hapus baris"
                                                         class="shrink-0 cursor-pointer rounded p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600">
@@ -307,9 +297,6 @@
                     const hasFinding = picked(cat).length > 0;
                     cat.dataset.state = hasFinding ? 'finding' : 'none';
 
-                    rowsOf(cat).forEach((row) => {
-                        row.querySelector('[data-stepper]').classList.toggle('opacity-40', !rowActive(row));
-                    });
 
                     const catTotal = hasFinding ? categoryTotal(cat) : 0;
                     const pill = cat.querySelector('[data-total-pill]');
@@ -357,16 +344,6 @@
                     refresh();
                     return;
                 }
-
-                const step = e.target.closest('[data-dec], [data-inc]');
-                if (step && editable) {
-                    const input = step.parentElement.querySelector('[data-count]');
-                    input.value = Math.min(Math.max(num(input) + (step.hasAttribute('data-inc') ? 1 : -1), 1), 999);
-
-                    const cb = step.closest('li, [data-row]').querySelector('[data-item]');
-                    if (cb && !cb.checked) cb.checked = true;
-                    refresh();
-                }
             });
 
             form.addEventListener('change', (e) => {
@@ -385,7 +362,7 @@
             }
 
             form.addEventListener('input', (e) => {
-                if (e.target.matches('[data-count], [data-label]')) refresh();
+                if (e.target.matches('[data-label]')) refresh();
             });
 
             // Enter di kolom temuan menambah baris baru (bukan mengirim formulir)
