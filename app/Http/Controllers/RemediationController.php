@@ -101,6 +101,7 @@ class RemediationController extends Controller
             'status.*'      => ['in:open,partially_open,close'],
             'item_status'   => ['nullable', 'array'],
             'item_status.*' => ['in:open,partially_open,close'],
+            'action'        => ['nullable', 'in:save,close'],
         ]);
 
         try {
@@ -110,14 +111,15 @@ class RemediationController extends Controller
                 $request->user(),
                 [],
                 $validated['item_status'] ?? [],
+                ($validated['action'] ?? 'save') === 'close',
             );
         } catch (DomainException $e) {
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
         $message = $result->stage === Ticket::STAGE_CLOSED
-            ? 'Hasil verifikasi disimpan. Semua temuan sudah close, tiket ditutup.'
-            : 'Hasil verifikasi disimpan. Belum semua temuan close, Anda bisa melanjutkannya nanti.';
+            ? 'Tiket ditutup. Semua temuan sudah close.'
+            : 'Hasil verifikasi disimpan.';
 
         return redirect()->route('remediation.result', $model->code)->with('status', $message);
     }

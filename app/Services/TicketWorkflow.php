@@ -219,9 +219,9 @@ class TicketWorkflow
                 $meta['edited'] = true;
                 $this->log($ticket, 'analysis_saved', $by, $meta);
 
-                if ($withFindings === 0 || ($ticket->stage === Ticket::STAGE_VERIFICATION && OwaspProgress::forTicket($ticket)['passed'])) {
+                if ($withFindings === 0) {
                     $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
-                    $this->log($ticket, 'closed', $by, ['reason' => $withFindings === 0 ? 'no_findings' : 'all_closed']);
+                    $this->log($ticket, 'closed', $by, ['reason' => 'no_findings']);
                 }
 
                 return $ticket;
@@ -284,12 +284,12 @@ class TicketWorkflow
      * @param  array<string,string>  $notes
      * @param  array<int|string,string>  $itemStatuses
      */
-    public function verify(Ticket $ticket, array $statuses, ?User $by = null, array $notes = [], array $itemStatuses = []): Ticket
+    public function verify(Ticket $ticket, array $statuses, ?User $by = null, array $notes = [], array $itemStatuses = [], bool $close = false): Ticket
     {
         $statuses     = collect($statuses)->filter(fn ($s) => in_array($s, TicketFinding::STATUSES, true));
         $itemStatuses = collect($itemStatuses)->filter(fn ($s) => in_array($s, TicketFindingItem::STATUSES, true));
 
-        return DB::transaction(function () use ($ticket, $statuses, $itemStatuses, $by, $notes) {
+        return DB::transaction(function () use ($ticket, $statuses, $itemStatuses, $by, $notes, $close) {
             $ticket = $this->lock($ticket);
             $this->assertStage($ticket, [Ticket::STAGE_VERIFICATION], 'Verifikasi hasil perbaikan');
 
@@ -321,14 +321,18 @@ class TicketWorkflow
             $ticket->load('findings.items');
             $passed = OwaspProgress::forTicket($ticket)['passed'];
 
-            // Semua temuan close = tiket ditutup. Kalau belum, tiket tetap di tahap verifikasi (bisa disimpan dan dilanjutkan).
-            if ($passed) {
+            // Simpan biasa tidak menutup tiket. Tiket hanya ditutup lewat "Close tiket", dan hanya kalau semua temuan sudah close.
+            if ($close && ! $passed) {
+                throw new DomainException('Tiket belum bisa ditutup, masih ada temuan yang belum close.');
+            }
+
+            if ($close) {
                 $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
             }
 
-            $this->log($ticket, 'verified', $by, ['passed' => $passed]);
-            if ($passed) {
-                $this->log($ticket, 'closed', $by);
+            $this->log($ticket, 'verified', $by, ['passed' => $close]);
+            if ($close) {
+                $this->log($ticket, 'closed', $by, ['reason' => 'all_closed']);
             }
 
             return $ticket;

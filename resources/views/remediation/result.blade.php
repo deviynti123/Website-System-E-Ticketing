@@ -158,14 +158,16 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-5">
                 <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
-                <button type="submit" class="btn-cta" @disabled(! $canVerify)>
-                    <span class="ic">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
-                    </span>
-                    Simpan penentuan kerentanan
-                </button>
+
+                <div class="flex flex-wrap items-center gap-3" style="margin-left:auto;">
+                    <span id="verify-hint" class="text-xs text-slate-500"></span>
+                    <button type="submit" name="action" value="save" class="btn-ghost" @disabled(! $canVerify)>Simpan</button>
+                    <button type="submit" id="btn-close-ticket" name="action" value="close" class="btn-cta" disabled data-label="Close tiket" style="padding:.6rem 1.2rem;">
+                        <span id="btn-close-label">Close tiket</span>
+                    </button>
+                </div>
             </div>
         </form>
 
@@ -194,7 +196,33 @@
                 target.querySelector('[data-label]').textContent = labels[status];
             }
 
+            // "Close tiket" aktif hanya kalau semua temuan (baris dan kategori tanpa baris) berstatus close
+            const canVerify = @js($canVerify);
+            const closeBtn = document.getElementById('btn-close-ticket');
+            const closeLabel = document.getElementById('btn-close-label');
+            const hint = document.getElementById('verify-hint');
+            let armTimer = null;
+            const statusInputs = () => [...document.querySelectorAll('input[name^="item_status["], input[name^="status["]')];
+            const disarm = () => { clearTimeout(armTimer); closeBtn.dataset.armed = '0'; closeLabel.textContent = closeBtn.dataset.label; };
+            function refreshClose() {
+                const inputs = statusInputs();
+                const notClose = inputs.filter((i) => i.value !== 'close').length;
+                const ready = canVerify && inputs.length > 0 && notClose === 0;
+                closeBtn.disabled = !ready;
+                hint.textContent = !canVerify ? '' : (notClose === 0 ? 'Semua temuan sudah close.' : notClose + ' temuan belum close.');
+                if (!ready) disarm();
+            }
+            closeBtn.addEventListener('click', (e) => {
+                if (closeBtn.dataset.armed === '1') return;
+                e.preventDefault();
+                closeBtn.dataset.armed = '1';
+                closeLabel.textContent = 'Klik lagi untuk close';
+                armTimer = setTimeout(disarm, 4000);
+            });
+            refreshClose();
+
             document.addEventListener('change', (e) => {
+                refreshClose();
                 const select = e.target.closest && e.target.closest('[data-item-select]');
                 if (!select) return;
 
