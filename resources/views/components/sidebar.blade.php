@@ -128,18 +128,6 @@
 
         @endforeach
 
-        {{-- Monitoring --}}
-        <a href="{{ $link('monitoring') }}"
-           title="Monitoring"
-           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('monitoring*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
-
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M5 21V10M12 21V4M19 21v-7"/>
-            </svg>
-
-            <span class="sb-label whitespace-nowrap">Monitoring</span>
-        </a>
-
         {{-- Pengaturan Sistem --}}
         <a href="{{ $link('settings') }}"
            title="Pengaturan Sistem"
