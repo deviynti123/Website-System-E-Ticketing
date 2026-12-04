@@ -49,7 +49,7 @@ class TicketHistory
             'assigned'  => ['title' => 'Tim ditugaskan', 'detail' => null, 'tone' => 'info'],
 
             'analysis_saved' => [
-                'title'  => ! empty($meta['edited']) ? 'Analisis diperbarui' : (! empty($meta['continued']) ? 'Hasil analisis dikirim' : 'Draf analisis disimpan'),
+                'title'  => ! empty($meta['edited']) ? 'Analisis diperbarui' : (! empty($meta['continued']) ? 'Hasil analisis dikirim' : 'Analisis disimpan'),
                 'detail' => isset($meta['with_findings']) ? (int) $meta['with_findings'] . ' kategori ada temuan' : null,
                 'tone'   => 'info',
             ],

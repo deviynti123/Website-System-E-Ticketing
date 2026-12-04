@@ -236,7 +236,7 @@
                     <div class="flex flex-wrap gap-3">
                         <a href="{{ route('dashboard') }}" class="btn-ghost">Kembali</a>
                         @if ($editable && ! $afterSend)
-                            <button name="action" value="draft" class="btn-ghost">Simpan Draf</button>
+                            <button name="action" value="draft" class="btn-ghost">Simpan</button>
                         @endif
                     </div>
 
