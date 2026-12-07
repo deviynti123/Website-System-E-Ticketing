@@ -42,7 +42,6 @@ class Ticket extends Model
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
-        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
         'requested_by', 'assigned_to', 'assigned_by', 'assigned_at',
         'stage', 'closed_at',
     ];

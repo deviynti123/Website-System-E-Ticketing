@@ -13,7 +13,6 @@ class TicketController extends Controller
     private const FIELDS = [
         'institution_name', 'institution_number', 'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
-        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
     ];
 
     public function create(Request $request)
@@ -60,19 +59,16 @@ class TicketController extends Controller
             'pic_phone' => ['required', 'string', 'max:20'],
             'nda_file' => [$hasNda ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
             'letter_file' => [$hasLetter ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
+            'coordination_file' => ['nullable', 'file', 'mimes:pdf,docx', 'max:10240'],
             'team' => ['required', 'string', 'max:100'],
             'team_email' => ['required', 'email', 'max:150'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'coordination_method' => ['nullable', 'in:daring,luring'],
-            'coordination_date' => ['nullable', 'date'],
-            'coordination_place' => ['nullable', 'string', 'max:255'],
-            'coordination_notes' => ['nullable', 'string', 'max:1000'],
         ], $this->messages(), $this->attributes());
 
         // Store uploaded files (dummy phase: local private disk) and remember their metadata.
         $documents = $draft['documents'] ?? [];
-        foreach (['nda_file' => 'nda', 'letter_file' => 'letter'] as $input => $key) {
+        foreach (['nda_file' => 'nda', 'letter_file' => 'letter', 'coordination_file' => 'coordination'] as $input => $key) {
             if ($request->hasFile($input)) {
                 $file = $request->file($input);
                 $documents[$key] = [
@@ -174,14 +170,11 @@ class TicketController extends Controller
             'pic_phone' => 'Nomor telepon',
             'nda_file' => 'Dokumen NDA',
             'letter_file' => 'Surat permohonan',
+            'coordination_file' => 'Dokumen koordinasi',
             'team' => 'Tim bertugas',
             'team_email' => 'Email PIC',
             'start_date' => 'Tanggal mulai',
             'end_date' => 'Estimasi selesai',
-            'coordination_method' => 'Metode koordinasi',
-            'coordination_date' => 'Tanggal koordinasi',
-            'coordination_place' => 'Tempat atau tautan koordinasi',
-            'coordination_notes' => 'Catatan koordinasi',
         ];
     }
 }

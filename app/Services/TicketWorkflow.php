@@ -32,7 +32,6 @@ class TicketWorkflow
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date', 'incident_type',
-        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
     ];
 
     /** Pra Pelaksanaan: tiket diajukan (+ dokumen NDA & surat). Status dashboard: Open. Kalau tim sudah dipilih, langsung masuk tahap penugasan (siap dianalisis). */

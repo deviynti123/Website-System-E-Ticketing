@@ -1,4 +1,4 @@
-@props(['name', 'label', 'doc' => null, 'template' => null])
+@props(['name', 'label', 'doc' => null, 'template' => null, 'optional' => false])
 @php
     $storedMeta = $doc
         ? number_format($doc['size'] / 1048576, 1) . ' MB • SHA-256 ' . substr($doc['sha256'], 0, 12) . '… • Tersimpan'
@@ -6,7 +6,7 @@
 @endphp
 <div data-dropzone data-stored-name="{{ $doc['name'] ?? '' }}" data-stored-meta="{{ $storedMeta }}">
     <div class="mb-2 flex items-center justify-between">
-        <span class="text-xs font-medium text-slate-600">{{ $label }} <span class="text-red-500">*</span></span>
+        <span class="text-xs font-medium text-slate-600">{{ $label }} @unless ($optional)<span class="text-red-500">*</span>@endunless</span>
         @if ($template)
             <a href="{{ $template }}" class="flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16"/></svg>
