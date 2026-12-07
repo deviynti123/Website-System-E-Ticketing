@@ -9,25 +9,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
 {
-    public const SERVICE_PENTEST  = 'pentest';
+    public const SERVICE_PENTEST = 'pentest';
+
     public const SERVICE_INCIDENT = 'incident';
+
     public const SERVICES = [self::SERVICE_PENTEST, self::SERVICE_INCIDENT];
 
     // Urutan tahap sesuai UML (Pra Pelaksanaan -> Pelaksanaan -> Pasca Pelaksanaan)
-    public const STAGE_SUBMITTED    = 'submitted';     // tiket diajukan
-    public const STAGE_ASSIGNED     = 'assigned';      // dijadwalkan + tim ditugaskan
-    public const STAGE_ANALYSIS     = 'analysis';      // analisis kerentanan (OWASP)
-    public const STAGE_REMEDIATION  = 'remediation';   // menunggu / mengisi form perbaikan
+    public const STAGE_SUBMITTED = 'submitted';     // tiket diajukan
+
+    public const STAGE_ASSIGNED = 'assigned';      // dijadwalkan + tim ditugaskan
+
+    public const STAGE_ANALYSIS = 'analysis';      // analisis kerentanan (OWASP)
+
+    public const STAGE_REMEDIATION = 'remediation';   // menunggu / mengisi form perbaikan
+
     public const STAGE_VERIFICATION = 'verification';  // perbaikan diunggah, menunggu verifikasi
-    public const STAGE_CLOSED       = 'closed';
+
+    public const STAGE_CLOSED = 'closed';
 
     public const STAGE_LABELS = [
-        self::STAGE_SUBMITTED    => 'Pengajuan tiket',
-        self::STAGE_ASSIGNED     => 'Penugasan tim',
-        self::STAGE_ANALYSIS     => 'Analisis kerentanan',
-        self::STAGE_REMEDIATION  => 'Perbaikan kerentanan',
+        self::STAGE_SUBMITTED => 'Pengajuan tiket',
+        self::STAGE_ASSIGNED => 'Penugasan tim',
+        self::STAGE_ANALYSIS => 'Analisis kerentanan',
+        self::STAGE_REMEDIATION => 'Perbaikan kerentanan',
         self::STAGE_VERIFICATION => 'Verifikasi perbaikan',
-        self::STAGE_CLOSED       => 'Selesai',
+        self::STAGE_CLOSED => 'Selesai',
     ];
 
     protected $fillable = [
@@ -35,6 +42,7 @@ class Ticket extends Model
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
+        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
         'requested_by', 'assigned_to', 'assigned_by', 'assigned_at',
         'stage', 'closed_at',
     ];
@@ -42,10 +50,10 @@ class Ticket extends Model
     protected function casts(): array
     {
         return [
-            'start_date'  => 'date',
-            'end_date'    => 'date',
+            'start_date' => 'date',
+            'end_date' => 'date',
             'assigned_at' => 'datetime',
-            'closed_at'   => 'datetime',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -54,8 +62,8 @@ class Ticket extends Model
     {
         return Attribute::get(fn () => match ($this->stage) {
             self::STAGE_SUBMITTED, self::STAGE_ASSIGNED => 'open',
-            self::STAGE_CLOSED                          => 'closed',
-            default                                     => 'ongoing',
+            self::STAGE_CLOSED => 'closed',
+            default => 'ongoing',
         });
     }
 
@@ -63,10 +71,10 @@ class Ticket extends Model
     public static function stagesForStatus(string $status): array
     {
         return match ($status) {
-            'open'    => [self::STAGE_SUBMITTED, self::STAGE_ASSIGNED],
+            'open' => [self::STAGE_SUBMITTED, self::STAGE_ASSIGNED],
             'ongoing' => [self::STAGE_ANALYSIS, self::STAGE_REMEDIATION, self::STAGE_VERIFICATION],
-            'closed'  => [self::STAGE_CLOSED],
-            default   => [],
+            'closed' => [self::STAGE_CLOSED],
+            default => [],
         };
     }
 
@@ -86,7 +94,7 @@ class Ticket extends Model
             ->map(fn ($c) => preg_match('/^TCK-(\d+)$/', $c, $m) ? (int) $m[1] : 0)
             ->max() ?? 0;
 
-        return 'TCK-' . str_pad($max + 1, 3, '0', STR_PAD_LEFT);
+        return 'TCK-'.str_pad($max + 1, 3, '0', STR_PAD_LEFT);
     }
 
     public function documents(): HasMany

@@ -77,6 +77,15 @@
                     </div>
                 @endforeach
             </div>
+
+            @if (filled(data_get($d, 'coordination_method')) || filled(data_get($d, 'coordination_date')) || filled(data_get($d, 'coordination_place')) || filled(data_get($d, 'coordination_notes')))
+                <dl class="mt-5 grid gap-x-10 gap-y-5 border-t border-slate-100 pt-5 text-sm md:grid-cols-2">
+                    <div><dt class="{{ $label }}">Metode Koordinasi</dt><dd class="{{ $value }}">{{ ['daring' => 'Daring (online)', 'luring' => 'Luring (tatap muka)'][data_get($d, 'coordination_method')] ?? '-' }}</dd></div>
+                    <div><dt class="{{ $label }}">Tanggal Koordinasi</dt><dd class="{{ $value }} font-mono">{{ filled(data_get($d, 'coordination_date')) ? $fmt($d['coordination_date']) : '-' }}</dd></div>
+                    <div class="md:col-span-2"><dt class="{{ $label }}">Tempat atau Tautan</dt><dd class="{{ $value }}">{{ data_get($d, 'coordination_place') ?: '-' }}</dd></div>
+                    <div class="md:col-span-2"><dt class="{{ $label }}">Catatan</dt><dd class="{{ $value }}" style="white-space:pre-line;">{{ data_get($d, 'coordination_notes') ?: '-' }}</dd></div>
+                </dl>
+            @endif
         </section>
 
         {{-- 3. Tim --}}

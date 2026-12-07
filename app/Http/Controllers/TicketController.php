@@ -13,6 +13,7 @@ class TicketController extends Controller
     private const FIELDS = [
         'institution_name', 'institution_number', 'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
+        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
     ];
 
     public function create(Request $request)
@@ -48,21 +49,25 @@ class TicketController extends Controller
                 ->with('step', max(1, min(3, (int) $request->input('current_step', 1))));
         }
 
-        $hasNda    = ! empty($draft['documents']['nda']);
+        $hasNda = ! empty($draft['documents']['nda']);
         $hasLetter = ! empty($draft['documents']['letter']);
 
         $data = $request->validate([
-            'institution_name'   => ['required', 'string', 'max:150'],
+            'institution_name' => ['required', 'string', 'max:150'],
             'institution_number' => ['nullable', 'string', 'max:60'],
-            'pic_name'           => ['required', 'string', 'max:100'],
-            'pic_email'          => ['required', 'email', 'max:150'],
-            'pic_phone'          => ['required', 'string', 'max:20'],
-            'nda_file'           => [$hasNda ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
-            'letter_file'        => [$hasLetter ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
-            'team'               => ['required', 'string', 'max:100'],
-            'team_email'         => ['required', 'email', 'max:150'],
-            'start_date'         => ['required', 'date'],
-            'end_date'           => ['required', 'date', 'after_or_equal:start_date'],
+            'pic_name' => ['required', 'string', 'max:100'],
+            'pic_email' => ['required', 'email', 'max:150'],
+            'pic_phone' => ['required', 'string', 'max:20'],
+            'nda_file' => [$hasNda ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
+            'letter_file' => [$hasLetter ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
+            'team' => ['required', 'string', 'max:100'],
+            'team_email' => ['required', 'email', 'max:150'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'coordination_method' => ['nullable', 'in:daring,luring'],
+            'coordination_date' => ['nullable', 'date'],
+            'coordination_place' => ['nullable', 'string', 'max:255'],
+            'coordination_notes' => ['nullable', 'string', 'max:1000'],
         ], $this->messages(), $this->attributes());
 
         // Store uploaded files (dummy phase: local private disk) and remember their metadata.
@@ -71,16 +76,16 @@ class TicketController extends Controller
             if ($request->hasFile($input)) {
                 $file = $request->file($input);
                 $documents[$key] = [
-                    'name'   => $file->getClientOriginalName(),
-                    'size'   => $file->getSize(),
+                    'name' => $file->getClientOriginalName(),
+                    'size' => $file->getSize(),
                     'sha256' => hash_file('sha256', $file->getRealPath()),
-                    'path'   => $file->store('ticket-drafts'),
+                    'path' => $file->store('ticket-drafts'),
                 ];
             }
         }
 
         $request->session()->put('ticket_draft', [
-            'data'      => collect($data)->only(self::FIELDS)->all(),
+            'data' => collect($data)->only(self::FIELDS)->all(),
             'documents' => $documents,
         ]);
 
@@ -96,7 +101,7 @@ class TicketController extends Controller
         }
 
         return view('tickets.review', [
-            'draft'      => $draft,
+            'draft' => $draft,
             'ticketCode' => $request->session()->get('ticket_code'),
         ]);
     }
@@ -146,15 +151,15 @@ class TicketController extends Controller
     private function messages(): array
     {
         return [
-            'required'                => ':attribute wajib diisi.',
-            'email'                   => 'Format :attribute tidak valid.',
-            'max.string'              => ':attribute terlalu panjang (maksimal :max karakter).',
-            'max.file'                => 'Ukuran :attribute maksimal 10 MB.',
-            'mimes'                   => ':attribute harus berformat PDF atau DOCX.',
-            'file'                    => ':attribute harus berupa berkas.',
-            'uploaded'                => ':attribute gagal diunggah. Periksa upload_max_filesize di php.ini (minimal 10M).',
-            'in'                      => 'Pilihan :attribute tidak valid.',
-            'date'                    => 'Format :attribute tidak valid.',
+            'required' => ':attribute wajib diisi.',
+            'email' => 'Format :attribute tidak valid.',
+            'max.string' => ':attribute terlalu panjang (maksimal :max karakter).',
+            'max.file' => 'Ukuran :attribute maksimal 10 MB.',
+            'mimes' => ':attribute harus berformat PDF atau DOCX.',
+            'file' => ':attribute harus berupa berkas.',
+            'uploaded' => ':attribute gagal diunggah. Periksa upload_max_filesize di php.ini (minimal 10M).',
+            'in' => 'Pilihan :attribute tidak valid.',
+            'date' => 'Format :attribute tidak valid.',
             'end_date.after_or_equal' => 'Estimasi selesai tidak boleh sebelum tanggal mulai.',
         ];
     }
@@ -162,17 +167,21 @@ class TicketController extends Controller
     private function attributes(): array
     {
         return [
-            'institution_name'   => 'Nama instansi',
+            'institution_name' => 'Nama instansi',
             'institution_number' => 'Nomor surat',
-            'pic_name'           => 'Nama penanggung jawab',
-            'pic_email'          => 'Email',
-            'pic_phone'          => 'Nomor telepon',
-            'nda_file'           => 'Dokumen NDA',
-            'letter_file'        => 'Surat permohonan',
-            'team'               => 'Tim bertugas',
-            'team_email'         => 'Email PIC',
-            'start_date'         => 'Tanggal mulai',
-            'end_date'           => 'Estimasi selesai',
+            'pic_name' => 'Nama penanggung jawab',
+            'pic_email' => 'Email',
+            'pic_phone' => 'Nomor telepon',
+            'nda_file' => 'Dokumen NDA',
+            'letter_file' => 'Surat permohonan',
+            'team' => 'Tim bertugas',
+            'team_email' => 'Email PIC',
+            'start_date' => 'Tanggal mulai',
+            'end_date' => 'Estimasi selesai',
+            'coordination_method' => 'Metode koordinasi',
+            'coordination_date' => 'Tanggal koordinasi',
+            'coordination_place' => 'Tempat atau tautan koordinasi',
+            'coordination_notes' => 'Catatan koordinasi',
         ];
     }
 }

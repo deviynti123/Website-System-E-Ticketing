@@ -6,6 +6,7 @@
     // Langkah yang dibuka: langkah yang berisi error server, atau ?step=, atau langkah terakhir saat draf disimpan
     $stepOfField = ['institution_name' => 1, 'pic_name' => 1, 'pic_email' => 1, 'pic_phone' => 1,
                     'nda_file' => 2, 'letter_file' => 2,
+                    'coordination_method' => 2, 'coordination_date' => 2, 'coordination_place' => 2, 'coordination_notes' => 2,
                     'team' => 3, 'team_email' => 3, 'start_date' => 3, 'end_date' => 3];
     $errorStep = collect($errors->keys())->map(fn ($k) => $stepOfField[$k] ?? null)->filter()->min();
     $startStep = $errorStep ?: max(1, min(3, (int) (request('step') ?: session('step', 1))));
@@ -87,6 +88,33 @@
             </x-form-section>
         </div>
 
+        {{-- 4. Koordinasi (opsional) --}}
+        <div data-aos="fade-up" data-aos-once="true">
+            <x-form-section slug="coordination" number="" title="Koordinasi" desc="Rencana koordinasi awal dengan instansi sebelum pengujian dimulai." :icon="$ic['team']"
+                            badge="Opsional" done-label="Terisi">
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label for="coordination_method" class="mb-1.5 block text-xs font-medium text-slate-600">Metode Koordinasi</label>
+                        <select id="coordination_method" name="coordination_method"
+                                class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            <option value="">Pilih metode</option>
+                            <option value="daring" @selected(old('coordination_method', $d['coordination_method'] ?? '') === 'daring')>Daring (online)</option>
+                            <option value="luring" @selected(old('coordination_method', $d['coordination_method'] ?? '') === 'luring')>Luring (tatap muka)</option>
+                        </select>
+                        @error('coordination_method') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <x-form-field label="Tanggal Koordinasi" name="coordination_date" type="date" :value="$d['coordination_date'] ?? null" />
+                    <x-form-field label="Tempat atau Tautan Rapat" name="coordination_place" :value="$d['coordination_place'] ?? null" placeholder="Contoh: Ruang rapat Diskominfo / tautan Zoom" class="md:col-span-2" />
+                    <div class="md:col-span-2">
+                        <label for="coordination_notes" class="mb-1.5 block text-xs font-medium text-slate-600">Catatan</label>
+                        <textarea id="coordination_notes" name="coordination_notes" rows="3" maxlength="1000" placeholder="Hal yang perlu disepakati, misalnya ruang lingkup, jam pengujian, atau kontak darurat"
+                                  class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">{{ old('coordination_notes', $d['coordination_notes'] ?? '') }}</textarea>
+                        @error('coordination_notes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            </x-form-section>
+        </div>
+
         <div class="flex flex-wrap items-center gap-3">
             <button type="button" data-prev class="btn-ghost"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Sebelumnya</button>
             <button type="submit" name="action" value="draft" class="btn-ghost">Simpan Draf</button>
@@ -139,7 +167,8 @@
                 const letter = hasDoc('letter_file');
                 const team = ['team', 'start_date', 'end_date'].every(filled) && validEmail('team_email')
                     && field('end_date').value >= field('start_date').value;
-                return { info, nda, letter, team, docs: nda && letter };
+                const coordination = filled('coordination_method') && filled('coordination_date');
+                return { info, nda, letter, team, coordination, docs: nda && letter };
             };
 
             // ---------- Section badges ----------
@@ -199,6 +228,7 @@
                 setBadge('info', s.info);
                 setBadge('nda', s.nda);
                 setBadge('letter', s.letter);
+                setBadge('coordination', s.coordination);
                 setBadge('team', s.team);
 
                 const st = (n) => (n < current ? 'done' : (n === current ? 'active' : 'idle'));

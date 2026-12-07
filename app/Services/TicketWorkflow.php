@@ -32,6 +32,7 @@ class TicketWorkflow
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date', 'incident_type',
+        'coordination_method', 'coordination_date', 'coordination_place', 'coordination_notes',
     ];
 
     /** Pra Pelaksanaan: tiket diajukan (+ dokumen NDA & surat). Status dashboard: Open. Kalau tim sudah dipilih, langsung masuk tahap penugasan (siap dianalisis). */
@@ -48,8 +49,8 @@ class TicketWorkflow
 
             $ticket = Ticket::create(Arr::only($data, self::SUBMIT_FIELDS) + [
                 'service_type' => $service,
-                'stage'        => $hasTeam ? Ticket::STAGE_ASSIGNED : Ticket::STAGE_SUBMITTED,
-                'assigned_at'  => $hasTeam ? now() : null,
+                'stage' => $hasTeam ? Ticket::STAGE_ASSIGNED : Ticket::STAGE_SUBMITTED,
+                'assigned_at' => $hasTeam ? now() : null,
                 'requested_by' => $by?->id,
             ]);
 
@@ -58,7 +59,7 @@ class TicketWorkflow
 
             foreach ($documents as $type => $doc) {
                 $path = $doc['path'];
-                $new  = "tickets/{$ticket->code}/" . basename($path);
+                $new = "tickets/{$ticket->code}/".basename($path);
 
                 if (Storage::disk('local')->exists($path) && Storage::disk('local')->move($path, $new)) {
                     $path = $new;
@@ -66,11 +67,11 @@ class TicketWorkflow
 
                 TicketDocument::create([
                     'ticket_id' => $ticket->id,
-                    'type'      => $type,
-                    'name'      => $doc['name'],
-                    'path'      => $path,
-                    'size'      => (int) $doc['size'],
-                    'sha256'    => $doc['sha256'],
+                    'type' => $type,
+                    'name' => $doc['name'],
+                    'path' => $path,
+                    'size' => (int) $doc['size'],
+                    'sha256' => $doc['sha256'],
                 ]);
             }
 
@@ -95,7 +96,7 @@ class TicketWorkflow
                 'assigned_to' => $analyst->id,
                 'assigned_by' => $by?->id,
                 'assigned_at' => now(),
-                'stage'       => Ticket::STAGE_ASSIGNED,
+                'stage' => Ticket::STAGE_ASSIGNED,
             ]);
 
             $this->log($ticket, 'assigned', $by, ['analyst_id' => $analyst->id]);
@@ -122,7 +123,7 @@ class TicketWorkflow
     public function saveAnalysis(Ticket $ticket, array $assessments, bool $continue, ?User $by = null): Ticket
     {
         $valid = OwaspProgress::categories($ticket->service_type)->pluck('code')->all();
-        $plan  = []; // kode => ['state', 'count', 'items']
+        $plan = []; // kode => ['state', 'count', 'items']
 
         foreach ($assessments as $code => $a) {
             if (! in_array($code, $valid, true)) {
@@ -133,6 +134,7 @@ class TicketWorkflow
 
             if ($state === 'safe') {
                 $plan[$code] = ['state' => 'safe', 'count' => 0, 'items' => []];
+
                 continue;
             }
 
@@ -141,7 +143,7 @@ class TicketWorkflow
             }
 
             $items = collect($a['items'] ?? [])->map(fn ($i) => [
-                'code'  => (string) $i['code'],
+                'code' => (string) $i['code'],
                 'label' => (string) $i['label'],
                 'count' => (int) $i['count'],
             ])->values();
@@ -159,7 +161,7 @@ class TicketWorkflow
             $plan[$code] = ['state' => 'finding', 'count' => $count, 'items' => $items->all()];
         }
 
-        $assessed     = count($plan);
+        $assessed = count($plan);
         $withFindings = collect($plan)->where('state', 'finding')->count();
 
         $required = min(self::MIN_ASSESSED, count($valid));
@@ -181,11 +183,11 @@ class TicketWorkflow
             $ticket->findings()->whereNotIn('owasp_code', array_keys($plan))->delete();
 
             foreach ($plan as $code => $p) {
-                $row        = $ticket->findings()->firstOrNew(['owasp_code' => $code]);
+                $row = $ticket->findings()->firstOrNew(['owasp_code' => $code]);
                 $wasFinding = $row->exists && $row->assessment === TicketFinding::ASSESS_FINDING;
 
                 $row->assessment = $p['state'] === 'finding' ? TicketFinding::ASSESS_FINDING : TicketFinding::ASSESS_SAFE;
-                $row->count      = $p['count'];
+                $row->count = $p['count'];
 
                 if ($p['state'] === 'safe') {
                     $row->status = TicketFinding::STATUS_CLOSE;
@@ -257,11 +259,11 @@ class TicketWorkflow
             $round = (int) $ticket->remediationReports()->max('round') + 1;
 
             $report = $ticket->remediationReports()->create([
-                'round'        => $round,
-                'name'         => $file['name'],
-                'path'         => $file['path'],
-                'size'         => (int) $file['size'],
-                'sha256'       => $file['sha256'],
+                'round' => $round,
+                'name' => $file['name'],
+                'path' => $file['path'],
+                'size' => (int) $file['size'],
+                'sha256' => $file['sha256'],
                 'submitted_by' => $by?->id,
             ]);
 
@@ -286,7 +288,7 @@ class TicketWorkflow
      */
     public function verify(Ticket $ticket, array $statuses, ?User $by = null, array $notes = [], array $itemStatuses = [], bool $close = false): Ticket
     {
-        $statuses     = collect($statuses)->filter(fn ($s) => in_array($s, TicketFinding::STATUSES, true));
+        $statuses = collect($statuses)->filter(fn ($s) => in_array($s, TicketFinding::STATUSES, true));
         $itemStatuses = collect($itemStatuses)->filter(fn ($s) => in_array($s, TicketFindingItem::STATUSES, true));
 
         return DB::transaction(function () use ($ticket, $statuses, $itemStatuses, $by, $notes, $close) {
@@ -311,8 +313,8 @@ class TicketWorkflow
                 }
 
                 $finding->update([
-                    'status'      => $newStatus,
-                    'note'        => $notes[$finding->owasp_code] ?? $finding->note,
+                    'status' => $newStatus,
+                    'note' => $notes[$finding->owasp_code] ?? $finding->note,
                     'verified_by' => $by?->id,
                     'verified_at' => now(),
                 ]);
@@ -375,9 +377,9 @@ class TicketWorkflow
     {
         TicketActivity::create([
             'ticket_id' => $ticket->id,
-            'user_id'   => $by?->id,
-            'action'    => $action,
-            'meta'      => $meta ?: null,
+            'user_id' => $by?->id,
+            'action' => $action,
+            'meta' => $meta ?: null,
         ]);
     }
 }
