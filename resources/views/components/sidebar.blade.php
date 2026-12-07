@@ -140,6 +140,18 @@
             <span class="sb-label whitespace-nowrap">Monitoring</span>
         </a>
 
+        {{-- Data Instansi --}}
+        <a href="{{ $link('institutions.index') }}"
+           title="Data Instansi"
+           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('institutions.*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
+
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/>
+            </svg>
+
+            <span class="sb-label whitespace-nowrap">Data Instansi</span>
+        </a>
+
         {{-- Pengaturan Sistem --}}
         <a href="{{ $link('settings') }}"
            title="Pengaturan Sistem"

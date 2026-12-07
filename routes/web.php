@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TicketController;
@@ -47,15 +48,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/tiket/{ticket}/dokumen/{document}', [TicketFileController::class, 'document'])->whereNumber('document')->name('files.document');
     Route::get('/tiket/{ticket}/laporan-perbaikan/{report}', [TicketFileController::class, 'report'])->whereNumber('report')->name('files.report');
 
+    // Data instansi + import dari Excel/CSV
+    Route::get('/data-instansi', [InstitutionController::class, 'index'])->name('institutions.index');
+    Route::get('/data-instansi/template', [InstitutionController::class, 'template'])->name('institutions.template');
+    Route::post('/data-instansi/pratinjau', [InstitutionController::class, 'preview'])->name('institutions.preview');
+    Route::post('/data-instansi/simpan', [InstitutionController::class, 'store'])->name('institutions.store');
+    Route::delete('/data-instansi/pratinjau', [InstitutionController::class, 'cancel'])->name('institutions.cancel');
+
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
     Route::put('/pengaturan/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
 
     Route::get('/uji-penetrasi/tiket', [TicketListController::class, 'index'])
-    ->defaults('service', 'pentest')->name('list.pentest');
+        ->defaults('service', 'pentest')->name('list.pentest');
     Route::get('/tanggap-insiden/tiket', [TicketListController::class, 'index'])
-     ->defaults('service', 'incident')->name('list.incident');
+        ->defaults('service', 'incident')->name('list.incident');
 
-     Route::post('/analisis-kerentanan/{ticket}/tugaskan', [VulnerabilityAnalysisController::class, 'assign'])->name('analysis.assign');
+    Route::post('/analisis-kerentanan/{ticket}/tugaskan', [VulnerabilityAnalysisController::class, 'assign'])->name('analysis.assign');
 });
-
