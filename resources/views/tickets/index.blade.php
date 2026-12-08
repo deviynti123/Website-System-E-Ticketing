@@ -51,12 +51,15 @@
             <h1 class="text-2xl font-bold text-slate-900">Daftar Tiket {{ $title }}</h1>
             <p class="mt-1 text-sm text-slate-500">Seluruh tiket pengajuan layanan {{ $title }}.</p>
         </div>
+        <div class="flex flex-wrap items-center gap-3">
+        <a href="{{ route('ticket-import.index') }}" class="btn-ghost">Impor Excel</a>
         <a href="{{ route('tickets.create', ['service' => $service]) }}" class="btn-cta">
             <span class="ic">
                 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             </span>
             Pengajuan Tiket
         </a>
+        </div>
     </div>
 
     <section class="mt-6 rounded-xl border border-slate-200 bg-white" data-aos="fade">

@@ -7,6 +7,7 @@ use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketFileController;
+use App\Http\Controllers\TicketImportController;
 use App\Http\Controllers\TicketListController;
 use App\Http\Controllers\VulnerabilityAnalysisController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/data-instansi/pratinjau', [InstitutionController::class, 'preview'])->name('institutions.preview');
     Route::post('/data-instansi/simpan', [InstitutionController::class, 'store'])->name('institutions.store');
     Route::delete('/data-instansi/pratinjau', [InstitutionController::class, 'cancel'])->name('institutions.cancel');
+
+    // Impor tiket dari Excel/CSV
+    Route::get('/impor-tiket', [TicketImportController::class, 'index'])->name('ticket-import.index');
+    Route::get('/impor-tiket/template', [TicketImportController::class, 'template'])->name('ticket-import.template');
+    Route::post('/impor-tiket/pratinjau', [TicketImportController::class, 'preview'])->name('ticket-import.preview');
+    Route::post('/impor-tiket/simpan', [TicketImportController::class, 'store'])->name('ticket-import.store');
+    Route::delete('/impor-tiket/pratinjau', [TicketImportController::class, 'cancel'])->name('ticket-import.cancel');
 
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
