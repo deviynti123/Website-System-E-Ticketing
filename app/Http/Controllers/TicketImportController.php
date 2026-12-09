@@ -34,7 +34,7 @@ class TicketImportController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return redirect()->route('ticket-import.index')->withErrors($validator);
+            return redirect()->route('dashboard')->withErrors($validator);
         }
 
         $file = $request->file('file');
@@ -43,19 +43,19 @@ class TicketImportController extends Controller
             $rows = SpreadsheetReader::read($file->getRealPath(), $file->getClientOriginalExtension());
             $preview = $this->importer->preview($rows);
         } catch (InvalidArgumentException $e) {
-            return redirect()->route('ticket-import.index')->withErrors(['file' => $e->getMessage()]);
+            return redirect()->route('dashboard')->withErrors(['file' => $e->getMessage()]);
         }
 
         $request->session()->put(self::SESSION_KEY, $preview + ['file_name' => $file->getClientOriginalName()]);
 
-        return redirect()->route('ticket-import.index');
+        return redirect()->route('dashboard');
     }
 
     public function store(Request $request): RedirectResponse
     {
         $preview = $request->session()->pull(self::SESSION_KEY);
         if (! $preview) {
-            return redirect()->route('ticket-import.index')->withErrors(['file' => 'Tidak ada hasil pratinjau. Unggah berkas lagi.']);
+            return redirect()->route('dashboard')->withErrors(['file' => 'Tidak ada hasil pratinjau. Unggah berkas lagi.']);
         }
 
         $result = $this->importer->commit($preview['tickets'], $request->user());
@@ -72,7 +72,7 @@ class TicketImportController extends Controller
     {
         $request->session()->forget(self::SESSION_KEY);
 
-        return redirect()->route('ticket-import.index');
+        return redirect()->route('dashboard');
     }
 
     public function template(): Response

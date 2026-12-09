@@ -259,6 +259,28 @@
             </div>
         </div>
 
+        @if ($errors->has('file'))
+            <div class="border-t border-slate-100 bg-red-50 text-sm text-red-700" style="padding:.75rem 1.75rem;">{{ $errors->first('file') }}</div>
+        @endif
+
+        @if ($importPreview)
+            @php $ps = $importPreview['summary']; @endphp
+            <div class="border-t border-blue-100 bg-blue-50/60" style="padding:.9rem 1.75rem; display:flex; flex-wrap:wrap; align-items:center; gap:.75rem;">
+                <div style="margin-right:auto; min-width:0;">
+                    <p class="text-sm font-semibold text-slate-900">Pratinjau impor: {{ $importPreview['file_name'] }}</p>
+                    <p class="text-xs text-slate-600">{{ $ps['ok'] }} tiket siap, {{ $ps['findings'] }} temuan{{ '' }}@if ($ps['error'] > 0)<span class="text-red-600">, {{ $ps['error'] }} tiket error (dilewati)</span>@endif. Baris biru di bawah belum disimpan.</p>
+                </div>
+                <form method="POST" action="{{ route('ticket-import.cancel') }}" style="margin:0;">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn-ghost" style="padding:.4rem .9rem; font-size:.8125rem;">Batal</button>
+                </form>
+                <form method="POST" action="{{ route('ticket-import.store') }}" style="margin:0;">
+                    @csrf
+                    <button type="submit" class="btn-cta" style="padding:.45rem 1.1rem; font-size:.8125rem;" @disabled($ps['ok'] === 0)>Simpan {{ $ps['ok'] }} tiket</button>
+                </form>
+            </div>
+        @endif
+
         <div class="overflow-x-auto border-t border-slate-100">
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -271,6 +293,57 @@
                         <th class="whitespace-nowrap px-6 py-3 text-center">Aksi</th>
                     </tr>
                 </thead>
+                @if ($importPreview)
+                    <tbody id="importPreviewBody" style="background:#eff6ff;">
+                        @foreach ($importPreview['tickets'] as $pt)
+                            @php
+                                $pSvc = $pt['service'] === 'incident' ? 'incident' : 'pentest';
+                                [$pLabel, $pClass] = $svcStyle[$pSvc];
+                                $pFound = collect($pt['findings'])->groupBy('category')->map->count()->sortDesc();
+                                $pNames = array_merge($owaspNames, (array) config('incident'));
+                            @endphp
+                            <tr style="border-top:1px solid #dbeafe;">
+                                <td class="whitespace-nowrap px-6 py-4 align-middle text-xs font-semibold text-blue-500">Baru</td>
+                                <td class="px-3 py-4 align-middle" style="min-width:11rem;">
+                                    <p class="font-semibold leading-snug text-slate-900">{{ $pt['institution'] ?: '-' }}</p>
+                                    <p class="mt-0.5 text-xs leading-snug text-slate-500">Baris {{ implode(', ', $pt['lines']) }}</p>
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-4 text-center align-middle">
+                                    @if ($pt['service'])
+                                        <span class="inline-flex min-w-[7rem] items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 {{ $pClass }}">{{ $pLabel }}</span>
+                                    @else
+                                        <span class="text-xs text-red-600">{{ $pt['service_label'] ?: '-' }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-4 align-middle" style="min-width:12rem;">
+                                    @if ($pFound->isNotEmpty())
+                                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:.35rem;">
+                                            @foreach ($pFound as $code => $n)
+                                                <span class="bg-white text-slate-700" style="display:inline-flex; align-items:center; gap:.3rem; white-space:nowrap; padding:.2rem .55rem; border-radius:.5rem; font-size:.6875rem; font-weight:500;">
+                                                    <b class="text-blue-600">{{ $pSvc === 'incident' ? ($pNames[$code] ?? $code) : $code }}</b>
+                                                    <span class="text-slate-500">{{ $n }}</span>
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-slate-400">Belum ada temuan</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $pFound->sum() ? 'text-red-600' : 'text-slate-400' }}">{{ $pFound->sum() }}</td>
+                                <td class="px-6 py-4 text-center align-middle" style="max-width:14rem;">
+                                    @if ($pt['status'] === 'ok')
+                                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">Siap disimpan</span>
+                                    @else
+                                        <span class="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 ring-1 ring-red-200">Error</span>
+                                        @foreach ($pt['errors'] as $err)
+                                            <p class="mt-1 text-[11px] leading-snug text-red-600">{{ $err }}</p>
+                                        @endforeach
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                @endif
                 <tbody class="divide-y divide-slate-100" id="instBody">
                     @foreach ($tickets as $ticket)
                         @php
