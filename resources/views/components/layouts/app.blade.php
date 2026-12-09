@@ -224,18 +224,21 @@
             return;
         }
 
+        // Elemen yang sangat tinggi (tabel panjang) tidak pernah mencapai rasio SHOW,
+        // jadi dianggap terlihat kalau sebagian cukup besar sudah masuk layar.
         var SHOW = 0.08;
+        var MIN_PX = 120;
         var io = new IntersectionObserver(function (entries) {
             entries.forEach(function (e) {
                 var once = e.target.getAttribute('data-aos-once') === 'true';
-                if (e.intersectionRatio >= SHOW) {
+                if (e.intersectionRatio >= SHOW || (e.isIntersecting && e.intersectionRect.height >= MIN_PX)) {
                     e.target.classList.add('aos-animate');
                     if (once) io.unobserve(e.target);
                 } else if (!once) {
                     e.target.classList.remove('aos-animate');
                 }
             });
-        }, { threshold: [SHOW], rootMargin: '0px 0px -6% 0px' });
+        }, { threshold: [0, 0.002, 0.005, 0.01, 0.02, 0.04, SHOW], rootMargin: '0px 0px -6% 0px' });
 
         items.forEach(function (el) { io.observe(el); });
     })();
