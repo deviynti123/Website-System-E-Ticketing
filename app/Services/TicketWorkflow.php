@@ -94,6 +94,33 @@ class TicketWorkflow
         });
     }
 
+    /**
+     * Ketua piket menugaskan tim yang bertugas pada tiket yang baru masuk.
+     *
+     * @param  array{team:string,team_email:string,start_date:string,end_date:string}  $data
+     */
+    public function assignTeam(Ticket $ticket, array $data, ?User $by = null): Ticket
+    {
+        if ($by && ! $by->canAssignTeam()) {
+            throw new DomainException('Hanya ketua piket yang bisa menugaskan tim.');
+        }
+
+        return DB::transaction(function () use ($ticket, $data, $by) {
+            $ticket = $this->lock($ticket);
+            $this->assertStage($ticket, [Ticket::STAGE_SUBMITTED, Ticket::STAGE_ASSIGNED], 'Penugasan tim');
+
+            $ticket->update(Arr::only($data, ['team', 'team_email', 'start_date', 'end_date']) + [
+                'assigned_by' => $by?->id,
+                'assigned_at' => now(),
+                'stage' => Ticket::STAGE_ASSIGNED,
+            ]);
+
+            $this->log($ticket, 'assigned', $by, ['team' => $data['team']]);
+
+            return $ticket;
+        });
+    }
+
     /** Pra Pelaksanaan: admin menjadwalkan & menugaskan tim/analis. */
     public function assign(Ticket $ticket, User $analyst, ?User $by = null, array $schedule = []): Ticket
     {

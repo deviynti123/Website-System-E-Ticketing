@@ -16,7 +16,7 @@
     </div>
 
     <div style="margin-top:2rem;">
-        <x-stepper :current="4" />
+        <x-stepper :current="3" />
     </div>
 
     <div class="space-y-6" style="margin-top:2rem;">
@@ -80,28 +80,6 @@
             </div>
         </section>
 
-        {{-- 3. Tim --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex items-start justify-between gap-4">
-                <div class="flex items-start gap-3">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a6 6 0 0 1 4 6"/></svg>
-                    </span>
-                    <div>
-                        <h2 class="font-semibold text-slate-900">3. Detail Penugasan Tim</h2>
-                        <p class="text-sm text-slate-500">Tim penguji dan jadwal pelaksanaan.</p>
-                    </div>
-                </div>
-                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="{{ $edit }}">{!! $penIcon !!} Ubah Data</a>
-            </div>
-
-            <dl class="mt-6 grid gap-x-10 gap-y-5 border-t border-slate-100 pt-5 text-sm md:grid-cols-2">
-                <div><dt class="{{ $label }}">Tim Bertugas</dt><dd class="{{ $value }}">{{ $d['team'] }}</dd></div>
-                <div><dt class="{{ $label }}">Email PIC</dt><dd class="{{ $value }}">{{ $d['team_email'] }}</dd></div>
-                <div><dt class="{{ $label }}">Tanggal Mulai Pengujian</dt><dd class="{{ $value }} font-mono">{{ $fmt($d['start_date']) }}</dd></div>
-                <div><dt class="{{ $label }}">Estimasi Selesai</dt><dd class="{{ $value }} font-mono">{{ $fmt($d['end_date']) }}</dd></div>
-            </dl>
-        </section>
 
         {{-- Komitmen + kirim --}}
         <form method="POST" action="{{ route('tickets.finalize') }}" class="space-y-6">
@@ -119,7 +97,7 @@
             @error('commitment') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
 
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <a href="{{ route('tickets.create', ['step' => 3]) }}" class="btn-ghost">
+                <a href="{{ route('tickets.create', ['step' => 2]) }}" class="btn-ghost">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
                     Kembali
                 </a>

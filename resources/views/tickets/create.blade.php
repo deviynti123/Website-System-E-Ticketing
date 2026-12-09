@@ -5,10 +5,9 @@
 
     // Langkah yang dibuka: langkah yang berisi error server, atau ?step=, atau langkah terakhir saat draf disimpan
     $stepOfField = ['institution_name' => 1, 'pic_name' => 1, 'pic_email' => 1, 'pic_phone' => 1,
-                    'nda_file' => 2, 'letter_file' => 2, 'coordination_file' => 2,
-                    'team' => 3, 'team_email' => 3, 'start_date' => 3, 'end_date' => 3];
+                    'nda_file' => 2, 'letter_file' => 2, 'coordination_file' => 2];
     $errorStep = collect($errors->keys())->map(fn ($k) => $stepOfField[$k] ?? null)->filter()->min();
-    $startStep = $errorStep ?: max(1, min(3, (int) (request('step') ?: session('step', 1))));
+    $startStep = $errorStep ?: max(1, min(2, (int) (request('step') ?: session('step', 1))));
     $ic = [
         'building' => 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h.01M9 12h.01M9 15h.01M9 18h.01',
         'id'       => 'M3 5h18v14H3zM7.5 10h3M7.5 14h2M14 10h3M14 14h3',
@@ -98,30 +97,6 @@
         <div class="flex flex-wrap items-center gap-3">
             <button type="button" data-prev class="btn-ghost"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Sebelumnya</button>
             <button type="submit" name="action" value="draft" class="btn-ghost">Simpan Draf</button>
-            <button type="button" data-next class="btn-cta" style="margin-left:auto; padding:.6rem 1.1rem .6rem 1.3rem;">Lanjut <span class="ic"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
-        </div>
-        </div>
-
-        {{-- Langkah 3 --}}
-        <div data-panel="3" class="space-y-6 {{ $startStep === 3 ? '' : 'hidden' }}">
-        <div data-alert role="alert" class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
-
-        {{-- 4. Penugasan tim --}}
-        <div data-aos="fade-up" data-aos-once="true">
-            <x-form-section slug="team" number="" title="Pemilihan Tim" desc="Tentukan tim penguji dan jadwal pengujian." :icon="$ic['team']"
-                            badge="Wajib diisi" done-label="Terisi Lengkap">
-                <div class="grid gap-5 rounded-xl border-2 border-dashed border-slate-200 p-5 md:grid-cols-2">
-                    <x-form-field label="Tim Bertugas" name="team" :icon="$ic['team']" required :value="$d['team'] ?? null" placeholder="Masukkan nama tim penguji" />
-                    <x-form-field label="Email PIC" name="team_email" type="email" :icon="$ic['mail']" required :value="$d['team_email'] ?? null" placeholder="Masukkan Email PIC" />
-                    <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$d['start_date'] ?? null" />
-                    <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$d['end_date'] ?? null" />
-                </div>
-            </x-form-section>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <button type="button" data-prev class="btn-ghost"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Sebelumnya</button>
-            <button type="submit" name="action" value="draft" class="btn-ghost">Simpan Draf</button>
             <button type="submit" name="action" value="review" class="btn-cta" style="margin-left:auto; padding:.6rem 1.1rem .6rem 1.3rem;">Lanjutkan ke Verifikasi <span class="ic"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
         </div>
         </div>
@@ -145,10 +120,8 @@
                 const info = ['institution_name', 'pic_name', 'pic_phone'].every(filled) && validEmail('pic_email');
                 const nda = hasDoc('nda_file');
                 const letter = hasDoc('letter_file');
-                const team = ['team', 'start_date', 'end_date'].every(filled) && validEmail('team_email')
-                    && field('end_date').value >= field('start_date').value;
                 const coordination = hasDoc('coordination_file');
-                return { info, nda, letter, team, coordination, docs: nda && letter };
+                return { info, nda, letter, coordination, docs: nda && letter };
             };
 
             // ---------- Section badges ----------
@@ -178,14 +151,12 @@
             };
 
             // ---------- Langkah yang kosong / tidak valid ----------
-            const FIELDS_OF = { 1: ['institution_name', 'pic_name', 'pic_email', 'pic_phone'], 2: ['nda_file', 'letter_file'], 3: ['team', 'team_email', 'start_date', 'end_date'] };
+            const FIELDS_OF = { 1: ['institution_name', 'pic_name', 'pic_email', 'pic_phone'], 2: ['nda_file', 'letter_file'] };
             const LABEL = { institution_name: 'Nama Instansi', pic_name: 'Nama Penanggung Jawab', pic_email: 'Email Resmi (format email valid)', pic_phone: 'Nomor WhatsApp / Telepon',
-                            nda_file: 'Dokumen NDA', letter_file: 'Surat Permohonan', team: 'Tim Bertugas', team_email: 'Email PIC (format email valid)',
-                            start_date: 'Tanggal Mulai', end_date: 'Estimasi Selesai (tidak boleh sebelum tanggal mulai)' };
+                            nda_file: 'Dokumen NDA', letter_file: 'Surat Permohonan' };
             const isOk = (n) => {
-                if (n === 'pic_email' || n === 'team_email') return validEmail(n);
+                if (n === 'pic_email') return validEmail(n);
                 if (n === 'nda_file' || n === 'letter_file') return hasDoc(n);
-                if (n === 'end_date') return filled('end_date') && (!filled('start_date') || field('end_date').value >= field('start_date').value);
                 return filled(n);
             };
             const missingIn = (step) => (FIELDS_OF[step] || []).filter((n) => !isOk(n));
@@ -209,13 +180,11 @@
                 setBadge('nda', s.nda);
                 setBadge('letter', s.letter);
                 setBadge('coordination', s.coordination);
-                setBadge('team', s.team);
 
                 const st = (n) => (n < current ? 'done' : (n === current ? 'active' : 'idle'));
                 setStep(1, st(1), st(1) === 'done' ? 'Terisi Lengkap' : 'Wajib diisi');
                 setStep(2, st(2), st(2) === 'done' ? 'Sudah Lengkap' : 'Wajib diunggah');
-                setStep(3, st(3), st(3) === 'done' ? 'Tim Ditentukan' : 'Pilih tim & jadwal');
-                setStep(4, 'idle', 'Verifikasi Akhir');
+                setStep(3, 'idle', 'Verifikasi Akhir');
 
                 // tanda merah dan pesan hilang begitu isian langkah ini sudah benar
                 const fixedNow = (FIELDS_OF[current] || []).filter(isOk);

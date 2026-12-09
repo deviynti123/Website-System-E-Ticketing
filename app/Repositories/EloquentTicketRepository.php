@@ -118,6 +118,10 @@ class EloquentTicketRepository implements TicketRepository
     /** Tombol "Tinjau/Lanjutkan/Lihat" di dashboard mengarah sesuai stage tiket. */
     private function actionUrl(Ticket $t): string
     {
+        if ($t->stage === Ticket::STAGE_SUBMITTED && auth()->user()?->canAssignTeam()) {
+            return route('team-assignment.show', $t->code);
+        }
+
         return match ($t->stage) {
             Ticket::STAGE_REMEDIATION => route('remediation.show', $t->code),
             Ticket::STAGE_VERIFICATION, Ticket::STAGE_CLOSED => route('remediation.result', $t->code),

@@ -14,7 +14,7 @@
 
         // Penjelasan untuk tahap yang bukan giliran analis
         $waiting = [
-            'submitted'    => 'Tiket belum ditugaskan. Klik "Tugaskan ke saya" di bagian atas untuk mengambil tiket ini.',
+            'submitted'    => 'Tiket belum ditugaskan. Menunggu ketua piket menentukan tim yang bertugas.',
             'remediation'  => 'Hasil analisis sudah dikirim. Menunggu instansi mengunggah perbaikan.',
             'verification' => 'Perbaikan sudah diunggah. Menunggu verifikasi analis.',
             'closed'       => 'Tiket ini sudah selesai.',
@@ -41,20 +41,13 @@
 
             {{-- Langkah berikutnya --}}
             @if ($stage === 'submitted')
-                {{-- Tim menugaskan dirinya sendiri, tanpa admin --}}
+                {{-- Penugasan tim dilakukan ketua piket --}}
                 <div style="margin-top:1.5rem;" data-aos="fade-up" data-aos-delay="100" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-                    <p class="text-sm text-blue-800">
-                        Tiket ini belum ditugaskan. Ambil tiket ini untuk mulai menganalisis.
-                    </p>
-                    @if (auth()->user()?->hasRole(\App\Models\User::ROLE_ANALIS))
-                        <form method="POST" action="{{ route('analysis.assign', $id) }}">
-                            @csrf
-                            <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700">
-                                Tugaskan ke saya
-                            </button>
-                        </form>
-                    @else
-                        <span class="text-xs text-blue-700">Hanya pengguna dengan role analis yang bisa mengambil tiket.</span>
+                    <p class="text-sm text-blue-800">Menunggu penugasan tim oleh ketua piket.</p>
+                    @if (auth()->user()?->canAssignTeam())
+                        <a href="{{ route('team-assignment.show', $id) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow transition hover:bg-blue-700">
+                            Tugaskan tim
+                        </a>
                     @endif
                 </div>
             @elseif ($afterSend)

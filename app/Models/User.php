@@ -18,8 +18,26 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_INSTANSI = 'instansi';
-    public const ROLE_ADMIN    = 'admin';
-    public const ROLE_ANALIS   = 'analis';
+
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_ANALIS = 'analis';
+
+    public const ROLE_PIKET = 'piket';        // tim piket: menerima pengajuan (data instansi + dokumen)
+
+    public const ROLE_KETUA = 'ketua';        // ketua piket: menugaskan tim yang bertugas
+
+    public const ROLE_PELAKSANA = 'pelaksana';   // pelaksana: anggota tim yang menganalisis
+
+    /** @var array<string, string> */
+    public const ROLE_LABELS = [
+        self::ROLE_INSTANSI => 'Instansi',
+        self::ROLE_ADMIN => 'Admin',
+        self::ROLE_ANALIS => 'Analis',
+        self::ROLE_PIKET => 'Tim Piket',
+        self::ROLE_KETUA => 'Ketua Piket',
+        self::ROLE_PELAKSANA => 'Pelaksana',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -37,5 +55,22 @@ class User extends Authenticatable
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);
+    }
+
+    /** Mengajukan tiket (mengisi data instansi dan mengunggah dokumen). */
+    public function canSubmitTickets(): bool
+    {
+        return $this->hasRole(self::ROLE_PIKET, self::ROLE_KETUA, self::ROLE_ADMIN, self::ROLE_INSTANSI);
+    }
+
+    /** Menugaskan tim yang bertugas pada tiket yang baru masuk. */
+    public function canAssignTeam(): bool
+    {
+        return $this->hasRole(self::ROLE_KETUA, self::ROLE_ADMIN);
     }
 }

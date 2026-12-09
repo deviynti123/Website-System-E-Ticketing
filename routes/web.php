@@ -3,8 +3,10 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstitutionController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TeamAssignmentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketFileController;
 use App\Http\Controllers\TicketImportController;
@@ -62,6 +64,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/impor-tiket/pratinjau', [TicketImportController::class, 'preview'])->name('ticket-import.preview');
     Route::post('/impor-tiket/simpan', [TicketImportController::class, 'store'])->name('ticket-import.store');
     Route::delete('/impor-tiket/pratinjau', [TicketImportController::class, 'cancel'])->name('ticket-import.cancel');
+
+    // Penugasan tim oleh ketua piket
+    Route::get('/penugasan-tim/{ticket}', [TeamAssignmentController::class, 'show'])->name('team-assignment.show');
+    Route::put('/penugasan-tim/{ticket}', [TeamAssignmentController::class, 'update'])->name('team-assignment.update');
+
+    // Notifikasi
+    Route::get('/notifikasi/{notification}/buka', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifikasi/tandai-dibaca', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');

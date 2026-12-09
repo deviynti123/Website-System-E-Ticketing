@@ -125,23 +125,35 @@
 
             <div class="ml-auto flex items-center gap-2">
                 {{-- Notifications --}}
+                @php
+                    $unread = auth()->user()?->unreadNotifications ?? collect();
+                @endphp
                 <div class="relative" data-dropdown>
                     <button type="button" data-dropdown-toggle class="relative w-9 h-9 grid place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors" aria-label="Notifikasi">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9ZM10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
-                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-[9px] font-bold text-white grid place-items-center">3</span>
+                        @if ($unread->count() > 0)
+                            <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-[9px] font-bold text-white grid place-items-center">{{ $unread->count() > 9 ? '9+' : $unread->count() }}</span>
+                        @endif
                     </button>
                     <div data-dropdown-panel class="hidden absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                        <p class="px-4 py-3 text-sm font-semibold text-slate-900 border-b border-slate-100">Notifikasi</p>
-                        @foreach (($notifications ?? [
-                            ['#TCK-002 berubah menjadi On Going', '25 menit lalu'],
-                            ['Tiket baru #TCK-001 menunggu tinjauan', '10 menit lalu'],
-                            ['#TCK-005 telah ditutup', '3 jam lalu'],
-                        ]) as [$msg, $time])
-                            <a href="#" class="block px-4 py-3 hover:bg-slate-50 border-b border-slate-50 last:border-0">
-                                <p class="text-sm text-slate-700">{{ $msg }}</p>
-                                <p class="text-xs text-slate-400">{{ $time }}</p>
-                            </a>
-                        @endforeach
+                        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                            <p class="text-sm font-semibold text-slate-900">Notifikasi</p>
+                            @if ($unread->count() > 0)
+                                <form method="POST" action="{{ route('notifications.read-all') }}">@csrf
+                                    <button class="text-xs font-medium text-blue-600 hover:underline">Tandai semua dibaca</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="max-h-80 overflow-y-auto">
+                            @forelse ($unread->take(10) as $n)
+                                <a href="{{ route('notifications.open', $n->id) }}" class="block px-4 py-3 hover:bg-slate-50 border-b border-slate-50 last:border-0">
+                                    <p class="text-sm text-slate-700">{{ $n->data['message'] ?? 'Notifikasi baru' }}</p>
+                                    <p class="text-xs text-slate-400">{{ $n->created_at->diffForHumans() }}</p>
+                                </a>
+                            @empty
+                                <p class="px-4 py-6 text-center text-sm text-slate-400">Belum ada notifikasi baru.</p>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
 
@@ -154,6 +166,9 @@
                         <div class="px-4 py-3">
                             <p class="text-sm font-semibold text-slate-900">{{ auth()->user()->name ?? 'Pengguna' }}</p>
                             <p class="truncate text-xs text-slate-500">{{ auth()->user()->email ?? '' }}</p>
+                            @if (auth()->user())
+                                <span class="mt-1.5 inline-block rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">{{ auth()->user()->roleLabel() }}</span>
+                            @endif
                         </div>
                     </div>
                 </div>

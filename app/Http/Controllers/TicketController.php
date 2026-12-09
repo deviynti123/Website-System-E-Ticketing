@@ -3,20 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use App\Models\User;
+use App\Notifications\TicketNeedsTeamAssignment;
 use App\Services\TicketWorkflow;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 class TicketController extends Controller
 {
     private const FIELDS = [
         'institution_name', 'institution_number', 'pic_name', 'pic_email', 'pic_phone',
-        'team', 'team_email', 'start_date', 'end_date',
     ];
 
     public function create(Request $request)
     {
+        $this->authorizeSubmit($request);
+
         // Jenis layanan ikut dari link sidebar: ?service=pentest | ?service=incident
         if ($request->has('service')) {
             $service = in_array($request->query('service'), Ticket::SERVICES, true)
@@ -36,6 +40,8 @@ class TicketController extends Controller
 
     public function review(Request $request)
     {
+        $this->authorizeSubmit($request);
+
         $draft = $request->session()->get('ticket_draft', []);
 
         // "Simpan Draf": keep the text fields only, no validation.
@@ -45,7 +51,7 @@ class TicketController extends Controller
 
             return redirect()->route('tickets.create')
                 ->with('status', 'Draf data tersimpan. Berkas dokumen belum ikut tersimpan.')
-                ->with('step', max(1, min(3, (int) $request->input('current_step', 1))));
+                ->with('step', max(1, min(2, (int) $request->input('current_step', 1))));
         }
 
         $hasNda = ! empty($draft['documents']['nda']);
@@ -60,10 +66,6 @@ class TicketController extends Controller
             'nda_file' => [$hasNda ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
             'letter_file' => [$hasLetter ? 'nullable' : 'required', 'file', 'mimes:pdf,docx', 'max:10240'],
             'coordination_file' => ['nullable', 'file', 'mimes:pdf,docx', 'max:10240'],
-            'team' => ['required', 'string', 'max:100'],
-            'team_email' => ['required', 'email', 'max:150'],
-            'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ], $this->messages(), $this->attributes());
 
         // Store uploaded files (dummy phase: local private disk) and remember their metadata.
@@ -104,6 +106,8 @@ class TicketController extends Controller
 
     public function finalize(Request $request, TicketWorkflow $workflow)
     {
+        $this->authorizeSubmit($request);
+
         $draft = $request->session()->get('ticket_draft');
 
         if (empty($draft['documents']['nda']) || empty($draft['documents']['letter'])) {
@@ -127,10 +131,18 @@ class TicketController extends Controller
             return back()->withErrors(['commitment' => $e->getMessage()]);
         }
 
+        // Tiket baru belum punya tim: beri tahu ketua piket supaya menugaskan tim yang bertugas.
+        Notification::send(User::where('role', User::ROLE_KETUA)->get(), new TicketNeedsTeamAssignment($ticket));
+
         $request->session()->forget(['ticket_draft', 'ticket_code', 'ticket_service']);
 
         return redirect()->route('dashboard')
             ->with('status', "Tiket {$ticket->code} berhasil dikirim.");
+    }
+
+    private function authorizeSubmit(Request $request): void
+    {
+        abort_unless($request->user()?->canSubmitTickets(), 403, 'Hanya tim piket yang bisa mengajukan tiket.');
     }
 
     public function downloadTemplate()
@@ -156,7 +168,6 @@ class TicketController extends Controller
             'uploaded' => ':attribute gagal diunggah. Periksa upload_max_filesize di php.ini (minimal 10M).',
             'in' => 'Pilihan :attribute tidak valid.',
             'date' => 'Format :attribute tidak valid.',
-            'end_date.after_or_equal' => 'Estimasi selesai tidak boleh sebelum tanggal mulai.',
         ];
     }
 
@@ -171,10 +182,6 @@ class TicketController extends Controller
             'nda_file' => 'Dokumen NDA',
             'letter_file' => 'Surat permohonan',
             'coordination_file' => 'Dokumen koordinasi',
-            'team' => 'Tim bertugas',
-            'team_email' => 'Email PIC',
-            'start_date' => 'Tanggal mulai',
-            'end_date' => 'Estimasi selesai',
         ];
     }
 }

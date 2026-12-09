@@ -3,8 +3,7 @@
     $steps = [
         1 => ['Data Instansi',   $current > 1 ? 'Terisi Lengkap' : 'Wajib diisi'],
         2 => ['Upload Dokumen',  $current > 2 ? 'Sudah Lengkap' : 'Wajib diunggah'],
-        3 => ['Pemilihan Tim',   $current > 3 ? 'Tim Ditentukan' : 'Pilih tim & jadwal'],
-        4 => ['Verifikasi',      'Verifikasi Akhir'],
+        3 => ['Verifikasi',      'Verifikasi Akhir'],
     ];
 @endphp
 <div {{ $attributes->merge(['class' => 'rounded-2xl border border-slate-200 bg-white shadow-sm', 'style' => 'display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:1rem; padding:1rem;']) }}>
