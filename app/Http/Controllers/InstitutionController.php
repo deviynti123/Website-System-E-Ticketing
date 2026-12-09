@@ -20,7 +20,7 @@ class InstitutionController extends Controller
     public function index(Request $request): View
     {
         return view('institutions.index', [
-            'institutions' => Institution::query()->orderBy('name')->get(),
+            'institutions' => Institution::query()->withCount('tickets')->orderBy('name')->get(),
             'preview' => $request->session()->get(self::SESSION_KEY),
         ]);
     }

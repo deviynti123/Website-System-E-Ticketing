@@ -120,16 +120,18 @@
                             <th style="padding:.5rem;">PIC</th>
                             <th style="padding:.5rem;">Email</th>
                             <th style="padding:.5rem;">No Telp</th>
+                            <th style="padding:.5rem;text-align:center;">Tiket</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($institutions as $i)
                             <tr style="border-top:1px solid #f1f5f9;">
-                                <td style="padding:.5rem;color:#94a3b8;">{{ $i->id }}</td>
+                                <td style="padding:.5rem;color:#94a3b8;font-family:ui-monospace,monospace;white-space:nowrap;">{{ $i->code() }}</td>
                                 <td style="padding:.5rem;font-weight:500;">{{ $i->name }}</td>
                                 <td style="padding:.5rem;">{{ $i->pic_name ?: '-' }}</td>
                                 <td style="padding:.5rem;">{{ $i->pic_email ?: '-' }}</td>
                                 <td style="padding:.5rem;">{{ $i->pic_phone ?: '-' }}</td>
+                                <td style="padding:.5rem;text-align:center;font-weight:600;">{{ $i->tickets_count }}</td>
                             </tr>
                         @endforeach
                     </tbody>

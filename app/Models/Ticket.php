@@ -38,7 +38,7 @@ class Ticket extends Model
     ];
 
     protected $fillable = [
-        'code', 'service_type', 'incident_type',
+        'code', 'service_type', 'incident_type', 'institution_id',
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
@@ -94,6 +94,11 @@ class Ticket extends Model
             ->max() ?? 0;
 
         return 'TCK-'.str_pad($max + 1, 3, '0', STR_PAD_LEFT);
+    }
+
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
     }
 
     public function documents(): HasMany

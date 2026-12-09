@@ -361,13 +361,16 @@
                             // Total temuan dari hasil analisis. Tiket insiden yang belum dianalisis dihitung 1 (jenis yang dilaporkan).
                             $analysed   = in_array($ticket['stage'] ?? '', ['remediation', 'verification', 'closed'], true);
                             $totalFound = array_sum($found) ?: ($svcKey === 'incident' && $incidentType && ! $analysed ? 1 : 0);
-                            $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
+                            $haystack = strtolower(($ticket['id'] ?? '') . ' ' . ($ticket['institution'] ?? '') . ' ' . ($ticket['institution_code'] ?? '') . ' ' . ($ticket['target'] ?? '') . ' ' . implode(' ', array_keys($found)) . ' ' . $incidentType);
                         @endphp
                         <tr data-service="{{ $svcKey }}" data-institution="{{ $ticket['institution'] ?? '' }}" data-findings="{{ implode(' ', \App\Support\OwaspProgress::codesForTicketArray($ticket)) }}" data-search="{{ $haystack }}" class="hover:bg-slate-50/60">
                             <td class="whitespace-nowrap px-6 py-4 align-middle font-semibold text-blue-600">{{ $ticket['id'] ?? '' }}</td>
 
                             <td class="px-3 py-4 align-middle" style="min-width:11rem;">
                                 <p class="font-semibold leading-snug text-slate-900">{{ $ticket['institution'] ?? '' }}</p>
+                                @if (! empty($ticket['institution_code']))
+                                    <p class="mt-0.5 font-mono text-[11px] leading-snug text-slate-400">{{ $ticket['institution_code'] }}</p>
+                                @endif
                                 <p class="mt-0.5 text-xs leading-snug text-slate-500">{{ $ticket['target'] ?? '' }}</p>
                             </td>
 

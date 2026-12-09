@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Institution;
 use App\Models\RemediationReport;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
@@ -46,12 +47,25 @@ class TicketWorkflow
             // (tanpa penugasan admin). Tanpa tim, tiket tetap menunggu penugasan.
             $hasTeam = filled($data['team'] ?? null);
 
-            $ticket = Ticket::create(Arr::only($data, self::SUBMIT_FIELDS) + [
+            // Nama instansi yang sama (setelah dirapikan) memakai satu ID instansi dan satu penulisan nama.
+            $institution = Institution::firstOrCreate(
+                ['name_key' => Institution::keyFor((string) $data['institution_name'])],
+                [
+                    'name' => trim((string) $data['institution_name']),
+                    'pic_name' => $data['pic_name'] ?? null,
+                    'pic_email' => $data['pic_email'] ?? null,
+                    'pic_phone' => $data['pic_phone'] ?? null,
+                ],
+            );
+
+            $ticket = Ticket::create(array_merge(Arr::only($data, self::SUBMIT_FIELDS), [
+                'institution_id' => $institution->id,
+                'institution_name' => $institution->name,
                 'service_type' => $service,
                 'stage' => $hasTeam ? Ticket::STAGE_ASSIGNED : Ticket::STAGE_SUBMITTED,
                 'assigned_at' => $hasTeam ? now() : null,
                 'requested_by' => $by?->id,
-            ]);
+            ]));
 
             // Kode dibuat dari id supaya unik & berurutan (TCK-001, TCK-002, ...).
             $ticket->update(['code' => sprintf('TCK-%03d', $ticket->id)]);

@@ -39,10 +39,10 @@ class EloquentTicketRepository implements TicketRepository
             ->sum(fn ($stage) => $byStage[$stage] ?? 0);
 
         return [
-            'total'   => (int) $byStage->sum(),
-            'open'    => $count('open'),
+            'total' => (int) $byStage->sum(),
+            'open' => $count('open'),
             'ongoing' => $count('ongoing'),
-            'closed'  => $count('closed'),
+            'closed' => $count('closed'),
         ];
     }
 
@@ -58,7 +58,7 @@ class EloquentTicketRepository implements TicketRepository
             ->limit(8)
             ->get()
             ->map(fn ($row) => [
-                $row->owasp_code . ': ' . ($names[$row->owasp_code] ?? $row->owasp_code),
+                $row->owasp_code.': '.($names[$row->owasp_code] ?? $row->owasp_code),
                 (int) $row->total,
             ])
             ->all();
@@ -92,25 +92,26 @@ class EloquentTicketRepository implements TicketRepository
         $analyst = $t->analyst?->name;
 
         return [
-            'id'            => $t->code,
-            'institution'   => $t->institution_name,
-            'target'        => $t->target ?? '',
-            'service'       => $t->service_type,
-            'analyst'       => $analyst ?? $t->team ?? '-',
-            'team'          => $t->team ?? $analyst ?? '-',
-            'status'        => $t->status,                 // open | ongoing | closed
-            'stage'         => $t->stage,
-            'updated'       => $t->updated_at?->locale('id')->diffForHumans() ?? '',
-            'url'           => $this->actionUrl($t),
+            'id' => $t->code,
+            'institution' => $t->institution_name,
+            'institution_code' => $t->institution_id ? sprintf('INS-%03d', $t->institution_id) : null,
+            'target' => $t->target ?? '',
+            'service' => $t->service_type,
+            'analyst' => $analyst ?? $t->team ?? '-',
+            'team' => $t->team ?? $analyst ?? '-',
+            'status' => $t->status,                 // open | ongoing | closed
+            'stage' => $t->stage,
+            'updated' => $t->updated_at?->locale('id')->diffForHumans() ?? '',
+            'url' => $this->actionUrl($t),
             // Temuan per tiket, hanya kategori yang ada temuannya: ['A01' => 2, 'A05' => 1] (dipakai tabel "Instansi & Temuan")
-            'findings'      => $t->findings->where('count', '>', 0)->pluck('count', 'owasp_code')->all(),
+            'findings' => $t->findings->where('count', '>', 0)->pluck('count', 'owasp_code')->all(),
             // Nama jenis temuan per kategori: ['A01' => ['IDOR', 'CSRF']] (dipakai tooltip kolom Temuan)
             'finding_items' => $t->findings->where('count', '>', 0)->mapWithKeys(fn ($f) => [$f->owasp_code => $f->items->pluck('label')->all()])->all(),
             // Jenis insiden (hanya Tanggap Insiden): Ransomware | Defacement
             'incident_type' => $t->incident_type ? ucfirst($t->incident_type) : null,
-            'start_date'    => $t->start_date?->toDateString(),
-            'end_date'      => $t->end_date?->toDateString(),
-            'closed'        => $t->stage === Ticket::STAGE_CLOSED,
+            'start_date' => $t->start_date?->toDateString(),
+            'end_date' => $t->end_date?->toDateString(),
+            'closed' => $t->stage === Ticket::STAGE_CLOSED,
         ];
     }
 
@@ -118,9 +119,9 @@ class EloquentTicketRepository implements TicketRepository
     private function actionUrl(Ticket $t): string
     {
         return match ($t->stage) {
-            Ticket::STAGE_REMEDIATION                          => route('remediation.show', $t->code),
-            Ticket::STAGE_VERIFICATION, Ticket::STAGE_CLOSED   => route('remediation.result', $t->code),
-            default                                            => route('analysis.show', $t->code),
+            Ticket::STAGE_REMEDIATION => route('remediation.show', $t->code),
+            Ticket::STAGE_VERIFICATION, Ticket::STAGE_CLOSED => route('remediation.result', $t->code),
+            default => route('analysis.show', $t->code),
         };
     }
 }
