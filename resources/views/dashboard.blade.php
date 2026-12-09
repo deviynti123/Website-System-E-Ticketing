@@ -244,6 +244,11 @@
                         </optgroup>
                     @endforeach
                 </select>
+
+                <a href="{{ route('ticket-import.index') }}" class="btn-ghost" style="padding:.4rem .9rem; font-size:.8125rem;" title="Buat tiket dan temuan dari file Excel">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M4 20h16"/></svg>
+                    Impor Excel
+                </a>
             </div>
         </div>
 
