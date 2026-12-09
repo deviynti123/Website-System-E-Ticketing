@@ -19,17 +19,6 @@
     {{-- Unggah --}}
     <section class="mt-6 rounded-2xl border border-slate-200 bg-white" style="padding:1.5rem;">
         <h2 class="font-semibold text-slate-900">Unggah berkas</h2>
-        <p class="mt-1 text-sm text-slate-500">
-            Format .xlsx atau .csv, maksimal 2 MB. <b>Satu baris = satu temuan.</b> Baris dengan kolom <b>Kode</b> yang sama digabung menjadi satu tiket
-            (kalau Kode kosong, digabung berdasarkan instansi dan jenis layanan yang sama).
-        </p>
-        <ul class="mt-2 text-xs text-slate-500" style="list-style:disc;padding-left:1.1rem;">
-            <li>Kolom wajib: <b>Nama Instansi</b> dan <b>Jenis Layanan</b> (Uji Penetrasi atau Tanggap Insiden).</li>
-            <li>Kolom temuan: <b>Kategori</b> (kode seperti A01 atau RW, atau namanya) dan <b>Temuan</b>. Boleh dikosongkan kalau tiket belum punya temuan.</li>
-            <li>Kolom lain (opsional): PIC, Email, No Telp, Tim, Tanggal Mulai, Tanggal Selesai (format 31/12/2026).</li>
-            <li>Tiket hasil impor masuk sebagai <b>draf analisis</b> yang masih bisa diubah di halaman Analisis Kerentanan.</li>
-        </ul>
-
         <form method="POST" action="{{ route('ticket-import.preview') }}" enctype="multipart/form-data"
               style="margin-top:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;">
             @csrf
