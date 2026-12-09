@@ -245,10 +245,17 @@
                     @endforeach
                 </select>
 
-                <a href="{{ route('ticket-import.index') }}" class="btn-ghost" style="padding:.4rem .9rem; font-size:.8125rem;" title="Buat tiket dan temuan dari file Excel">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M4 20h16"/></svg>
-                    Impor Excel
-                </a>
+                {{-- Klik tombol: pilih berkas dari komputer, lalu otomatis dibaca dan dibuka di halaman pratinjau --}}
+                <form method="POST" action="{{ route('ticket-import.preview') }}" enctype="multipart/form-data" id="importQuick" style="margin:0;">
+                    @csrf
+                    <input type="file" name="file" id="importQuickFile" accept=".xlsx,.csv,.txt" style="display:none;"
+                           onchange="if (this.files.length) { document.getElementById('importQuickBtn').disabled = true; document.getElementById('importQuickLabel').textContent = 'Membaca berkas...'; this.form.submit(); }">
+                    <button type="button" id="importQuickBtn" class="btn-ghost" style="padding:.4rem .9rem; font-size:.8125rem;" title="Buat tiket dan temuan dari file Excel"
+                            onclick="document.getElementById('importQuickFile').click()">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4M4 20h16"/></svg>
+                        <span id="importQuickLabel">Impor Excel</span>
+                    </button>
+                </form>
             </div>
         </div>
 

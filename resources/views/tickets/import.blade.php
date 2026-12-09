@@ -22,7 +22,7 @@
         <form method="POST" action="{{ route('ticket-import.preview') }}" enctype="multipart/form-data"
               style="margin-top:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;">
             @csrf
-            <input type="file" name="file" accept=".xlsx,.csv,.txt" required
+            <input type="file" name="file" accept=".xlsx,.csv,.txt" required onchange="if (this.files.length) this.form.requestSubmit()"
                    class="rounded-lg border border-slate-200 bg-white text-sm text-slate-700" style="padding:.45rem .6rem;max-width:100%;">
             <button type="submit" class="btn-cta" style="padding:.55rem 1.2rem;">Lihat pratinjau</button>
             <a href="{{ route('ticket-import.template') }}" class="btn-ghost" style="margin-left:auto;">Unduh template</a>

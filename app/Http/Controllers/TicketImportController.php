@@ -7,6 +7,7 @@ use App\Support\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -23,13 +24,18 @@ class TicketImportController extends Controller
 
     public function preview(Request $request): RedirectResponse
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:2048'],
         ], [
             'file.required' => 'Pilih berkas Excel atau CSV dulu.',
             'file.mimes' => 'Format berkas harus .xlsx atau .csv.',
             'file.max' => 'Ukuran berkas maksimal 2 MB.',
+            'file.uploaded' => 'Berkas gagal diunggah. Periksa upload_max_filesize di php.ini.',
         ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('ticket-import.index')->withErrors($validator);
+        }
 
         $file = $request->file('file');
 
@@ -37,7 +43,7 @@ class TicketImportController extends Controller
             $rows = SpreadsheetReader::read($file->getRealPath(), $file->getClientOriginalExtension());
             $preview = $this->importer->preview($rows);
         } catch (InvalidArgumentException $e) {
-            return back()->withErrors(['file' => $e->getMessage()]);
+            return redirect()->route('ticket-import.index')->withErrors(['file' => $e->getMessage()]);
         }
 
         $request->session()->put(self::SESSION_KEY, $preview + ['file_name' => $file->getClientOriginalName()]);
