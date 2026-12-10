@@ -12,6 +12,7 @@ use App\Http\Controllers\TicketFileController;
 use App\Http\Controllers\TicketImportController;
 use App\Http\Controllers\TicketListController;
 use App\Http\Controllers\VulnerabilityAnalysisController;
+use App\Http\Middleware\EnsureUserAbility;
 use Illuminate\Support\Facades\Route;
 
 // Hanya untuk yang BELUM login
@@ -52,7 +53,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/tiket/{ticket}/laporan-perbaikan/{report}', [TicketFileController::class, 'report'])->whereNumber('report')->name('files.report');
 
     // Data instansi + import dari Excel/CSV (tim piket, ketua piket, admin)
-    Route::middleware(fn ($request, $next) => abort_unless($request->user()->canManageInstitutions(), 403, 'Menu ini tidak tersedia untuk role Anda.') ?? $next($request))->group(function () {
+    Route::middleware(EnsureUserAbility::class.':canManageInstitutions')->group(function () {
         Route::get('/data-instansi', [InstitutionController::class, 'index'])->name('institutions.index');
         Route::get('/data-instansi/template', [InstitutionController::class, 'template'])->name('institutions.template');
         Route::post('/data-instansi/pratinjau', [InstitutionController::class, 'preview'])->name('institutions.preview');
@@ -61,7 +62,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Impor tiket dari Excel/CSV (hanya yang boleh mengajukan tiket)
-    Route::middleware(fn ($request, $next) => abort_unless($request->user()->canSubmitTickets(), 403, 'Menu ini tidak tersedia untuk role Anda.') ?? $next($request))->group(function () {
+    Route::middleware(EnsureUserAbility::class.':canSubmitTickets')->group(function () {
         Route::get('/impor-tiket', [TicketImportController::class, 'index'])->name('ticket-import.index');
         Route::get('/impor-tiket/template', [TicketImportController::class, 'template'])->name('ticket-import.template');
         Route::post('/impor-tiket/pratinjau', [TicketImportController::class, 'preview'])->name('ticket-import.preview');
