@@ -246,6 +246,7 @@
                 </select>
 
                 {{-- Klik tombol: pilih berkas dari komputer, lalu otomatis dibaca dan dibuka di halaman pratinjau --}}
+                @if (auth()->user()->canSubmitTickets())
                 <form method="POST" action="{{ route('ticket-import.preview') }}" enctype="multipart/form-data" id="importQuick" style="margin:0;">
                     @csrf
                     <input type="file" name="file" id="importQuickFile" accept=".xlsx,.csv,.txt" style="display:none;"
@@ -256,6 +257,7 @@
                         <span id="importQuickLabel">Impor Excel</span>
                     </button>
                 </form>
+                @endif
             </div>
         </div>
 

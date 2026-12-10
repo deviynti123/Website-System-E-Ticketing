@@ -128,4 +128,24 @@ class TeamAssignmentTest extends TestCase
         $this->assertTrue($this->user(User::ROLE_KETUA)->canAssignTeam());
         $this->assertFalse($this->user(User::ROLE_PELAKSANA)->canSubmitTickets());
     }
+
+    #[Test]
+    public function menu_dan_halaman_dibatasi_sesuai_role(): void
+    {
+        $this->actingAs($this->user(User::ROLE_PELAKSANA))
+            ->get(route('institutions.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->user(User::ROLE_KETUA))
+            ->get(route('tickets.create', ['service' => 'pentest']))
+            ->assertForbidden();
+
+        $this->actingAs($this->user(User::ROLE_PIKET))
+            ->get(route('institutions.index'))
+            ->assertOk();
+
+        $this->actingAs($this->user(User::ROLE_KETUA))
+            ->get(route('institutions.index'))
+            ->assertOk();
+    }
 }

@@ -12,10 +12,11 @@
 
     // label => [nama route, pola menu aktif, parameter]
     // Kedua layanan memakai alur yang sama; dibedakan lewat ?service= atau nama route list.*
-    $menu = fn (string $service) => [
-        'Pengajuan Tiket'      => ['tickets.create', 'tickets.*', ['service' => $service]],
+    $me = auth()->user();
+    $menu = fn (string $service) => array_filter([
+        'Pengajuan Tiket'      => $me?->canSubmitTickets() ? ['tickets.create', 'tickets.*', ['service' => $service]] : null,
         'Daftar Tiket'         => ["list.$service", "list.$service", []],
-    ];
+    ]);
 
     // Konfigurasi menu sidebar
     $groups = [
@@ -140,7 +141,8 @@
             <span class="sb-label whitespace-nowrap">Monitoring</span>
         </a>
 
-        {{-- Data Instansi --}}
+        {{-- Data Instansi (tim piket, ketua piket, admin) --}}
+        @if ($me?->canManageInstitutions())
         <a href="{{ $link('institutions.index') }}"
            title="Data Instansi"
            class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('institutions.*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
@@ -151,6 +153,7 @@
 
             <span class="sb-label whitespace-nowrap">Data Instansi</span>
         </a>
+        @endif
 
         {{-- Pengaturan Sistem --}}
         <a href="{{ $link('settings') }}"

@@ -65,7 +65,13 @@ class User extends Authenticatable
     /** Mengajukan tiket (mengisi data instansi dan mengunggah dokumen). */
     public function canSubmitTickets(): bool
     {
-        return $this->hasRole(self::ROLE_PIKET, self::ROLE_KETUA, self::ROLE_ADMIN, self::ROLE_INSTANSI);
+        return $this->hasRole(self::ROLE_PIKET, self::ROLE_ADMIN, self::ROLE_INSTANSI);
+    }
+
+    /** Mengelola data instansi (impor, melihat daftar). */
+    public function canManageInstitutions(): bool
+    {
+        return $this->hasRole(self::ROLE_PIKET, self::ROLE_KETUA, self::ROLE_ADMIN);
     }
 
     /** Menugaskan tim yang bertugas pada tiket yang baru masuk. */
