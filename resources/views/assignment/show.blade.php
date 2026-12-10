@@ -8,7 +8,9 @@
 
 <x-layouts.app title="Penugasan Tim {{ $ticket->code }}">
     <div class="mx-auto max-w-4xl">
-        <div style="margin-top:.5rem;">
+        <x-stepper :current="$assigned ? 5 : 4" />
+
+        <div style="margin-top:1.5rem;">
             <h1 class="text-2xl font-bold text-slate-900">Penugasan Tim</h1>
             <p class="text-sm text-slate-500" style="margin-top:.4rem;">Tentukan tim yang bertugas dan jadwalnya untuk tiket {{ $ticket->code }}.</p>
         </div>

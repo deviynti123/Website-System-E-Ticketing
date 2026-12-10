@@ -22,7 +22,7 @@
 <x-layouts.app title="Pengajuan Tiket Uji Penetrasi">
     <div data-aos="fade-down" data-aos-once="true" style="margin-top:.5rem;">
         <h1 class="text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-        <p class="text-sm text-slate-500" style="margin-top:.4rem;">Lengkapi data instansi, unggah dokumen resmi, dan tentukan tim penguji.</p>
+        <p class="text-sm text-slate-500" style="margin-top:.4rem;">Tim piket melengkapi data instansi dan dokumen resmi, lalu ketua piket menentukan tim yang bertugas.</p>
     </div>
 
     {{-- The stepper and every section badge are updated live by the script at the bottom --}}
@@ -302,6 +302,7 @@
             // Klik langkah di atas: boleh mundur; maju hanya kalau langkah sebelumnya sudah lengkap
             document.querySelectorAll('[data-step]').forEach((row) => {
                 row.style.cursor = 'pointer';
+                if (row.hasAttribute('data-locked')) { row.style.cursor = 'default'; return; }
                 row.addEventListener('click', () => {
                     const target = Number(row.dataset.step);
                     for (let step = 1; step < Math.min(target, LAST + 1); step++) { if (!checkStep(step)) return; }
