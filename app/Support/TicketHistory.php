@@ -83,7 +83,11 @@ class TicketHistory
             'closed' => [
                 'title' => 'Tiket ditutup',
                 'detail' => match ($meta['reason'] ?? null) {
-                    'no_findings' => 'Tidak ada temuan', 'all_closed' => 'Semua temuan close', default => null
+                    'no_findings' => 'Tidak ada temuan',
+                    'all_closed' => 'Semua temuan close',
+                    'auto_all_closed' => 'Semua temuan close (otomatis)',
+                    'manual_override' => 'Ditutup manual sebelum semua temuan close',
+                    default => null
                 },
                 'tone' => 'success',
             ],

@@ -105,6 +105,12 @@ class RemediationController extends Controller
             'action' => ['nullable', 'in:save,close'],
         ]);
 
+        $close = ($validated['action'] ?? 'save') === 'close';
+
+        if ($close) {
+            Gate::authorize('closeManually', $model);
+        }
+
         try {
             $result = $workflow->verify(
                 $model,
@@ -112,15 +118,17 @@ class RemediationController extends Controller
                 $request->user(),
                 [],
                 $validated['item_status'] ?? [],
-                ($validated['action'] ?? 'save') === 'close',
+                $close,
             );
         } catch (DomainException $e) {
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
-        $message = $result->stage === Ticket::STAGE_CLOSED
-            ? 'Tiket ditutup. Semua temuan sudah close.'
-            : 'Hasil verifikasi disimpan.';
+        $message = match (true) {
+            $result->stage !== Ticket::STAGE_CLOSED => 'Hasil verifikasi disimpan.',
+            $close => 'Tiket ditutup secara manual.',
+            default => 'Semua temuan sudah close, tiket ditutup otomatis.',
+        };
 
         return redirect()->route('remediation.result', $model->code)->with('status', $message);
     }

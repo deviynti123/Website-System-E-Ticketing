@@ -338,7 +338,8 @@ class TicketWorkflow
      *
      * Kategori yang punya daftar temuan dinilai per temuan ($itemStatuses: id temuan => open|close),
      * status kategorinya dihitung otomatis. Kategori tanpa daftar temuan memakai $statuses (kode => status).
-     * Tiket ditutup kalau aturan OwaspProgress terpenuhi, kalau tidak kembali ke tahap perbaikan.
+     * Tiket ditutup otomatis begitu semua temuan berstatus close (aturan OwaspProgress terpenuhi).
+     * Ketua piket atau admin bisa menutupnya secara manual ($close) walau masih ada temuan yang belum close.
      *
      * @param  array<string,string>  $statuses
      * @param  array<string,string>  $notes
@@ -381,18 +382,24 @@ class TicketWorkflow
             $ticket->load('findings.items');
             $passed = OwaspProgress::forTicket($ticket)['passed'];
 
-            // Simpan biasa tidak menutup tiket. Tiket hanya ditutup lewat "Close tiket", dan hanya kalau semua temuan sudah close.
-            if ($close && ! $passed) {
-                throw new DomainException('Tiket belum bisa ditutup, masih ada temuan yang belum close.');
+            // Penutupan manual (override) hanya untuk ketua piket dan admin.
+            if ($close && ! $passed && $by && ! $by->hasRole(User::ROLE_KETUA, User::ROLE_ADMIN)) {
+                throw new DomainException('Hanya ketua piket atau admin yang bisa menutup tiket sebelum semua temuan close.');
             }
 
-            if ($close) {
+            $closing = $passed || $close;
+
+            if ($closing) {
                 $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
             }
 
-            $this->log($ticket, 'verified', $by, ['passed' => $close]);
-            if ($close) {
-                $this->log($ticket, 'closed', $by, ['reason' => 'all_closed']);
+            $this->log($ticket, 'verified', $by, ['passed' => $passed]);
+            if ($closing) {
+                $this->log($ticket, 'closed', $by, ['reason' => match (true) {
+                    $passed && $close => 'all_closed',
+                    $passed => 'auto_all_closed',
+                    default => 'manual_override',
+                }]);
             }
 
             return $ticket;

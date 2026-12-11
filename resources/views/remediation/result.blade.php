@@ -3,6 +3,8 @@
         $rows   = $progress['rows'];
         $stage  = data_get($ticket, 'stage');
         $canVerify = $stage === 'verification';
+        // Penutupan manual (override) hanya untuk ketua piket dan admin; selain itu tiket ditutup otomatis
+        $canOverrideClose = auth()->user()?->can('closeManually', $ticketModel) ?? false;
         $base   = 'inline-block rounded-full px-3 py-1 text-xs font-medium ring-1';
         $tone   = [
             'open'           => 'bg-orange-50 text-orange-700 ring-orange-200',
@@ -27,11 +29,11 @@
         @unless ($isIncident)
             @if ($progress['passed'])
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                    Semua temuan sudah selesai. Tiket ini bisa ditutup.
+                    Semua temuan sudah selesai. Simpan hasil verifikasi, tiket akan ditutup otomatis.
                 </div>
             @else
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Tiket ditutup setelah semua temuan berstatus close.
+                    <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Tiket ditutup otomatis setelah semua temuan berstatus close.
                 </div>
             @endif
         @endunless
@@ -164,9 +166,11 @@
                 <div class="flex flex-wrap items-center gap-3" style="margin-left:auto;">
                     <span id="verify-hint" class="text-xs text-slate-500"></span>
                     <button type="submit" name="action" value="save" class="btn-ghost" @disabled(! $canVerify)>Simpan</button>
-                    <button type="submit" id="btn-close-ticket" name="action" value="close" class="btn-cta" disabled data-label="Close tiket" style="padding:.6rem 1.2rem;">
-                        <span id="btn-close-label">Close tiket</span>
-                    </button>
+                    @if ($canOverrideClose)
+                        <button type="submit" id="btn-close-ticket" name="action" value="close" class="btn-cta" disabled data-label="Tutup manual" title="Menutup tiket sekarang, walau masih ada temuan yang belum close" style="padding:.6rem 1.2rem;">
+                            <span id="btn-close-label">Tutup manual</span>
+                        </button>
+                    @endif
                 </div>
             </div>
         </form>
@@ -196,27 +200,27 @@
                 target.querySelector('[data-label]').textContent = labels[status];
             }
 
-            // "Close tiket" aktif hanya kalau semua temuan (baris dan kategori tanpa baris) berstatus close
+            // Tiket ditutup otomatis saat semua temuan close. Tombol "Tutup manual" (ketua/admin) bisa dipakai kapan saja selama verifikasi
             const canVerify = @js($canVerify);
             const closeBtn = document.getElementById('btn-close-ticket');
             const closeLabel = document.getElementById('btn-close-label');
             const hint = document.getElementById('verify-hint');
             let armTimer = null;
             const statusInputs = () => [...document.querySelectorAll('input[name^="item_status["], input[name^="status["]')];
-            const disarm = () => { clearTimeout(armTimer); closeBtn.dataset.armed = '0'; closeLabel.textContent = closeBtn.dataset.label; };
+            const disarm = () => { clearTimeout(armTimer); if (!closeBtn) return; closeBtn.dataset.armed = '0'; closeLabel.textContent = closeBtn.dataset.label; };
             function refreshClose() {
                 const inputs = statusInputs();
                 const notClose = inputs.filter((i) => i.value !== 'close').length;
-                const ready = canVerify && inputs.length > 0 && notClose === 0;
-                closeBtn.disabled = !ready;
-                hint.textContent = !canVerify ? '' : (notClose === 0 ? 'Semua temuan sudah close.' : notClose + ' temuan belum close.');
-                if (!ready) disarm();
+                hint.textContent = !canVerify ? '' : (notClose === 0 ? 'Semua temuan sudah close. Simpan untuk menutup tiket.' : notClose + ' temuan belum close.');
+                if (!closeBtn) return;
+                closeBtn.disabled = !canVerify;
+                if (!canVerify) disarm();
             }
-            closeBtn.addEventListener('click', (e) => {
+            closeBtn?.addEventListener('click', (e) => {
                 if (closeBtn.dataset.armed === '1') return;
                 e.preventDefault();
                 closeBtn.dataset.armed = '1';
-                closeLabel.textContent = 'Klik lagi untuk close';
+                closeLabel.textContent = 'Klik lagi untuk menutup';
                 armTimer = setTimeout(disarm, 4000);
             });
             refreshClose();
