@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\TicketAssignedToYou;
 use App\Notifications\TicketNeedsTeamAssignment;
 use App\Services\TicketWorkflow;
+use App\Support\TicketHistory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -24,16 +27,19 @@ class TeamAssignmentTest extends TestCase
         ], [], Ticket::SERVICE_PENTEST);
     }
 
-    private function user(string $role): User
+    private function user(string $role, ?string $name = null): User
     {
-        return User::factory()->create(['role' => $role]);
+        return User::factory()->create(array_filter(['role' => $role, 'name' => $name]));
     }
 
-    private function payload(): array
+    /**
+     * @param  array<int,int>  $memberIds
+     * @return array<string,mixed>
+     */
+    private function payload(array $memberIds): array
     {
         return [
-            'team' => 'Tim A',
-            'team_email' => 'tim@csirt.test',
+            'members' => $memberIds,
             'start_date' => '2026-12-20',
             'end_date' => '2026-12-27',
         ];
@@ -46,49 +52,147 @@ class TeamAssignmentTest extends TestCase
     }
 
     #[Test]
-    public function ketua_piket_bisa_menugaskan_tim(): void
+    public function ketua_piket_bisa_menugaskan_banyak_anggota(): void
     {
         $ketua = $this->user(User::ROLE_KETUA);
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $budi = $this->user(User::ROLE_PELAKSANA, 'Budi');
         $ticket = $this->ticketWithoutTeam();
 
         $this->actingAs($ketua)->get(route('team-assignment.show', $ticket->code))->assertOk();
 
         $this->actingAs($ketua)
-            ->put(route('team-assignment.update', $ticket->code), $this->payload())
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([$budi->id, $andi->id]))
             ->assertRedirect(route('dashboard'));
 
         $ticket->refresh();
         $this->assertSame(Ticket::STAGE_ASSIGNED, $ticket->stage);
-        $this->assertSame('Tim A', $ticket->team);
+        $this->assertEqualsCanonicalizing([$andi->id, $budi->id], $ticket->members()->pluck('users.id')->all());
+        $this->assertSame('Andi, Budi', $ticket->team);
+        $this->assertSame($ketua->id, $ticket->assigned_by);
+    }
+
+    #[Test]
+    public function tiap_anggota_yang_ditugaskan_menerima_notifikasi(): void
+    {
+        Notification::fake();
+
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $budi = $this->user(User::ROLE_PELAKSANA, 'Budi');
+        $lain = $this->user(User::ROLE_PELAKSANA, 'Lain');
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($this->user(User::ROLE_KETUA))
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([$andi->id, $budi->id]));
+
+        Notification::assertSentTo([$andi, $budi], TicketAssignedToYou::class);
+        Notification::assertNotSentTo($lain, TicketAssignedToYou::class);
+    }
+
+    #[Test]
+    public function notifikasi_tim_berisi_tautan_ke_halaman_analisis(): void
+    {
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $ticket = $this->ticketWithoutTeam();
+
+        app(TicketWorkflow::class)->assignTeam($ticket, [
+            'member_ids' => [$andi->id], 'start_date' => '2026-12-20', 'end_date' => '2026-12-27',
+        ], $this->user(User::ROLE_KETUA));
+
+        $notification = $andi->unreadNotifications()->firstOrFail();
+        $this->assertSame(route('analysis.show', $ticket->code), $notification->data['url']);
+    }
+
+    #[Test]
+    public function mengubah_tim_hanya_memberi_notifikasi_ke_anggota_baru_dan_tercatat(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $budi = $this->user(User::ROLE_PELAKSANA, 'Budi');
+        $citra = $this->user(User::ROLE_PELAKSANA, 'Citra');
+        $ticket = $this->ticketWithoutTeam();
+        $workflow = app(TicketWorkflow::class);
+        $schedule = ['start_date' => '2026-12-20', 'end_date' => '2026-12-27'];
+
+        $workflow->assignTeam($ticket, ['member_ids' => [$andi->id, $budi->id]] + $schedule, $ketua);
+
+        Notification::fake();
+        $workflow->assignTeam($ticket, ['member_ids' => [$andi->id, $citra->id]] + $schedule, $ketua);
+
+        Notification::assertSentTo($citra, TicketAssignedToYou::class);
+        Notification::assertNotSentTo($andi, TicketAssignedToYou::class);
+        Notification::assertNotSentTo($budi, TicketAssignedToYou::class);
+
+        $ticket->refresh();
+        $this->assertSame('Andi, Citra', $ticket->team);
+        $this->assertSame(Ticket::STAGE_ASSIGNED, $ticket->stage);
+
+        $changed = $ticket->activities()->where('action', 'team_changed')->firstOrFail();
+        $this->assertSame(['Citra'], $changed->meta['added']);
+        $this->assertSame(['Budi'], $changed->meta['removed']);
+        $this->assertSame('Ditambah: Citra; Dihapus: Budi', TicketHistory::activity($changed)['detail']);
+    }
+
+    #[Test]
+    public function menyimpan_tim_yang_sama_tidak_menambah_riwayat(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $ticket = $this->ticketWithoutTeam();
+        $workflow = app(TicketWorkflow::class);
+        $data = ['member_ids' => [$andi->id], 'start_date' => '2026-12-20', 'end_date' => '2026-12-27'];
+
+        $workflow->assignTeam($ticket, $data, $ketua);
+        $before = $ticket->activities()->count();
+        $workflow->assignTeam($ticket, $data, $ketua);
+
+        $this->assertSame($before, $ticket->activities()->count());
+    }
+
+    #[Test]
+    public function anggota_harus_akun_pelaksana(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $piket = $this->user(User::ROLE_PIKET);
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($ketua)
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([$piket->id]))
+            ->assertSessionHasErrors('members.0');
+
+        $this->actingAs($ketua)
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([]))
+            ->assertSessionHasErrors('members');
+
+        $this->assertSame(Ticket::STAGE_SUBMITTED, $ticket->fresh()->stage);
+        $this->assertSame(0, $ticket->members()->count());
+    }
+
+    #[Test]
+    public function penugasan_memvalidasi_jadwal(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($ketua)
+            ->put(route('team-assignment.update', $ticket->code), ['end_date' => '2026-12-01'] + $this->payload([$andi->id]))
+            ->assertSessionHasErrors('end_date');
     }
 
     #[Test]
     public function selain_ketua_piket_tidak_bisa_menugaskan_tim(): void
     {
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
         $ticket = $this->ticketWithoutTeam();
 
         foreach ([User::ROLE_PIKET, User::ROLE_PELAKSANA] as $role) {
             $user = $this->user($role);
             $this->actingAs($user)->get(route('team-assignment.show', $ticket->code))->assertForbidden();
-            $this->actingAs($user)->put(route('team-assignment.update', $ticket->code), $this->payload())->assertForbidden();
+            $this->actingAs($user)->put(route('team-assignment.update', $ticket->code), $this->payload([$andi->id]))->assertForbidden();
         }
 
         $this->assertSame(Ticket::STAGE_SUBMITTED, $ticket->fresh()->stage);
-    }
-
-    #[Test]
-    public function penugasan_memvalidasi_isian(): void
-    {
-        $ketua = $this->user(User::ROLE_KETUA);
-        $ticket = $this->ticketWithoutTeam();
-
-        $this->actingAs($ketua)
-            ->put(route('team-assignment.update', $ticket->code), ['team' => ''] + $this->payload())
-            ->assertSessionHasErrors('team');
-
-        $this->actingAs($ketua)
-            ->put(route('team-assignment.update', $ticket->code), ['end_date' => '2026-12-01'] + $this->payload())
-            ->assertSessionHasErrors('end_date');
     }
 
     #[Test]
@@ -119,14 +223,22 @@ class TeamAssignmentTest extends TestCase
     }
 
     #[Test]
-    public function tim_piket_bisa_mengajukan_namun_tidak_menugaskan(): void
+    public function kemampuan_tiap_role(): void
     {
         $piket = $this->user(User::ROLE_PIKET);
+        $ketua = $this->user(User::ROLE_KETUA);
+        $pelaksana = $this->user(User::ROLE_PELAKSANA);
+        $admin = $this->user(User::ROLE_ADMIN);
 
         $this->assertTrue($piket->canSubmitTickets());
+        $this->assertTrue($admin->canSubmitTickets());
+        $this->assertFalse($ketua->canSubmitTickets());
+        $this->assertFalse($pelaksana->canSubmitTickets());
+
+        $this->assertTrue($ketua->canAssignTeam());
+        $this->assertTrue($admin->canAssignTeam());
         $this->assertFalse($piket->canAssignTeam());
-        $this->assertTrue($this->user(User::ROLE_KETUA)->canAssignTeam());
-        $this->assertFalse($this->user(User::ROLE_PELAKSANA)->canSubmitTickets());
+        $this->assertFalse($pelaksana->canAssignTeam());
     }
 
     #[Test]

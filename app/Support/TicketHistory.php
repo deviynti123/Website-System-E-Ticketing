@@ -47,7 +47,20 @@ class TicketHistory
 
         return match ($activity->action) {
             'submitted' => ['title' => 'Tiket diajukan', 'detail' => null, 'tone' => 'info'],
-            'assigned' => ['title' => 'Tim ditugaskan', 'detail' => null, 'tone' => 'info'],
+            'assigned' => [
+                'title' => 'Tim ditugaskan',
+                'detail' => ! empty($meta['team']) ? implode(', ', (array) $meta['team']) : null,
+                'tone' => 'info',
+            ],
+
+            'team_changed' => [
+                'title' => 'Tim diubah',
+                'detail' => collect([
+                    ! empty($meta['added']) ? 'Ditambah: '.implode(', ', (array) $meta['added']) : null,
+                    ! empty($meta['removed']) ? 'Dihapus: '.implode(', ', (array) $meta['removed']) : null,
+                ])->filter()->implode('; ') ?: 'Jadwal diubah',
+                'tone' => 'info',
+            ],
 
             'analysis_saved' => [
                 'title' => ! empty($meta['edited']) ? 'Analisis diperbarui' : (! empty($meta['continued']) ? 'Hasil analisis dikirim' : 'Analisis disimpan'),

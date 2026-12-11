@@ -10,10 +10,12 @@ use App\Models\TicketDocument;
 use App\Models\TicketFinding;
 use App\Models\TicketFindingItem;
 use App\Models\User;
+use App\Notifications\TicketAssignedToYou;
 use App\Support\OwaspProgress;
 use DomainException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -95,9 +97,13 @@ class TicketWorkflow
     }
 
     /**
-     * Ketua piket menugaskan tim yang bertugas pada tiket yang baru masuk.
+     * Ketua piket menugaskan (atau mengubah) tim pelaksana pada sebuah tiket.
      *
-     * @param  array{team:string,team_email:string,start_date:string,end_date:string}  $data
+     * Anggota dipilih dari akun ber-role pelaksana. Kolom `team` tetap diisi otomatis dengan
+     * nama anggota (dipakai dashboard dan PDF). Hanya anggota yang baru ditambahkan yang
+     * mendapat notifikasi; anggota yang dikeluarkan tidak. Setiap perubahan tim dicatat di riwayat.
+     *
+     * @param  array{member_ids:array<int,int|string>,start_date:string,end_date:string}  $data
      */
     public function assignTeam(Ticket $ticket, array $data, ?User $by = null): Ticket
     {
@@ -105,20 +111,56 @@ class TicketWorkflow
             throw new DomainException('Hanya ketua piket yang bisa menugaskan tim.');
         }
 
-        return DB::transaction(function () use ($ticket, $data, $by) {
-            $ticket = $this->lock($ticket);
-            $this->assertStage($ticket, [Ticket::STAGE_SUBMITTED, Ticket::STAGE_ASSIGNED], 'Penugasan tim');
+        $ids = collect($data['member_ids'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+        $members = User::whereIn('id', $ids)->where('role', User::ROLE_PELAKSANA)->orderBy('name')->get();
 
-            $ticket->update(Arr::only($data, ['team', 'team_email', 'start_date', 'end_date']) + [
+        if ($members->isEmpty() || $members->count() !== $ids->count()) {
+            throw new DomainException('Pilih minimal satu anggota tim dari akun pelaksana.');
+        }
+
+        $added = collect();
+
+        $ticket = DB::transaction(function () use ($ticket, $data, $by, $members, &$added) {
+            $ticket = $this->lock($ticket);
+            $this->assertStage($ticket, [
+                Ticket::STAGE_SUBMITTED, Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS,
+                Ticket::STAGE_REMEDIATION, Ticket::STAGE_VERIFICATION,
+            ], 'Penugasan tim');
+
+            $firstTime = $ticket->stage === Ticket::STAGE_SUBMITTED;
+            $scheduleChanged = $ticket->start_date?->toDateString() !== $data['start_date']
+                || $ticket->end_date?->toDateString() !== $data['end_date'];
+
+            $changes = $ticket->members()->sync($members->pluck('id')->all());
+            $added = $members->whereIn('id', $changes['attached'])->values();
+            $removed = User::whereIn('id', $changes['detached'])->orderBy('name')->pluck('name')->all();
+
+            $ticket->update([
+                'team' => mb_strimwidth($members->pluck('name')->implode(', '), 0, 100, '…'),
+                'team_email' => $members->first()->email,
+                'start_date' => $data['start_date'],
+                'end_date' => $data['end_date'],
                 'assigned_by' => $by?->id,
                 'assigned_at' => now(),
-                'stage' => Ticket::STAGE_ASSIGNED,
+                'stage' => $firstTime ? Ticket::STAGE_ASSIGNED : $ticket->stage,
             ]);
 
-            $this->log($ticket, 'assigned', $by, ['team' => $data['team']]);
+            if ($firstTime || $added->isNotEmpty() || $removed !== [] || $scheduleChanged) {
+                $this->log($ticket, $firstTime ? 'assigned' : 'team_changed', $by, [
+                    'team' => $members->pluck('name')->all(),
+                    'added' => $added->pluck('name')->all(),
+                    'removed' => $removed,
+                ]);
+            }
 
             return $ticket;
         });
+
+        if ($added->isNotEmpty()) {
+            Notification::send($added, new TicketAssignedToYou($ticket));
+        }
+
+        return $ticket;
     }
 
     /**

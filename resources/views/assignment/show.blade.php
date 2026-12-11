@@ -54,9 +54,36 @@
             <h2 class="font-semibold text-slate-900">{{ $assigned ? 'Ubah penugasan' : 'Tim yang bertugas' }}</h2>
             <p class="mt-1 text-sm text-slate-500">{{ $assigned ? 'Tiket ini sudah ditugaskan. Anda masih bisa mengubah tim dan jadwalnya.' : 'Setelah disimpan, tiket siap dianalisis oleh tim ini.' }}</p>
 
+            @php
+                $selected = collect(old('members', $ticket->members->pluck('id')->all()))->map(fn ($id) => (int) $id)->filter()->values()->all();
+                $rows = $selected === [] ? [null] : $selected;
+            @endphp
+
+            <div class="mt-5">
+                <label class="mb-1.5 block text-xs font-medium text-slate-600">Anggota Tim (Pelaksana) <span class="text-red-500">*</span></label>
+
+                @if ($pelaksana->isEmpty())
+                    <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Belum ada akun pelaksana. Tambahkan akun dengan role pelaksana terlebih dahulu.</p>
+                @else
+                    <div id="memberList" class="space-y-2" data-total="{{ $pelaksana->count() }}">
+                        @foreach ($rows as $id)
+                            @include('assignment._member-row', ['pelaksana' => $pelaksana, 'selected' => $id])
+                        @endforeach
+                    </div>
+                    <template id="memberRowTpl">
+                        @include('assignment._member-row', ['pelaksana' => $pelaksana, 'selected' => null])
+                    </template>
+                    <button type="button" id="addMember" class="btn-ghost mt-3" style="padding:.4rem .9rem; font-size:.8125rem;">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                        Tambah anggota
+                    </button>
+                @endif
+
+                @error('members') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @foreach ($errors->get('members.*') as $messages) @foreach ($messages as $m) <p class="mt-1 text-xs text-red-600">{{ $m }}</p> @endforeach @endforeach
+            </div>
+
             <div class="mt-5 grid gap-5 md:grid-cols-2">
-                <x-form-field label="Tim Bertugas" name="team" required :value="$ticket->team" placeholder="Masukkan nama tim penguji" />
-                <x-form-field label="Email PIC" name="team_email" type="email" required :value="$ticket->team_email" placeholder="Masukkan Email PIC" />
                 <x-form-field label="Tanggal Mulai Pengujian" name="start_date" type="date" required :value="$ticket->start_date?->toDateString()" />
                 <x-form-field label="Estimasi Selesai Pengujian" name="end_date" type="date" required :value="$ticket->end_date?->toDateString()" />
             </div>
@@ -67,4 +94,43 @@
             </div>
         </form>
     </div>
+
+    <script>
+        (() => {
+            const list = document.getElementById('memberList');
+            if (!list) return;
+            const tpl = document.getElementById('memberRowTpl');
+            const add = document.getElementById('addMember');
+            const total = Number(list.dataset.total);
+
+            // Satu akun hanya boleh dipilih sekali: pilihan di baris lain dimatikan, dan tombol tambah berhenti kalau akun habis
+            const sync = () => {
+                const selects = [...list.querySelectorAll('[data-member-select]')];
+                const taken = selects.map((s) => s.value).filter(Boolean);
+                selects.forEach((s) => s.querySelectorAll('option').forEach((o) => {
+                    o.disabled = o.value !== '' && taken.includes(o.value) && o.value !== s.value;
+                }));
+                add.disabled = selects.length >= total;
+                add.style.opacity = add.disabled ? '.5' : '';
+            };
+
+            add.addEventListener('click', () => {
+                list.appendChild(tpl.content.cloneNode(true));
+                sync();
+                list.lastElementChild.querySelector('select').focus();
+            });
+
+            list.addEventListener('change', sync);
+            list.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-member-remove]');
+                if (!btn) return;
+                const rows = list.querySelectorAll('[data-member-row]');
+                if (rows.length > 1) btn.closest('[data-member-row]').remove();
+                else rows[0].querySelector('select').value = '';
+                sync();
+            });
+
+            sync();
+        })();
+    </script>
 </x-layouts.app>
