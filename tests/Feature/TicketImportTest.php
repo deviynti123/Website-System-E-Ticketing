@@ -99,7 +99,7 @@ class TicketImportTest extends TestCase
 
         $this->actingAs($user)->post(route('ticket-import.preview'), ['file' => $file])
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('ticket-import.index'));
+            ->assertRedirect(route('dashboard'));
         $this->assertSame(0, Ticket::count());
 
         $this->actingAs($user)->post(route('ticket-import.store'))
