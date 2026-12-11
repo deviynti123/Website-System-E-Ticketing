@@ -15,7 +15,7 @@
     $me = auth()->user();
     $menu = fn (string $service) => array_filter([
         'Pengajuan Tiket'      => $me?->canSubmitTickets() ? ['tickets.create', 'tickets.*', ['service' => $service]] : null,
-        'Daftar Tiket'         => ["list.$service", "list.$service", []],
+        ($me?->hasRole(\App\Models\User::ROLE_PELAKSANA) ? 'Tiket Saya' : 'Daftar Tiket') => ["list.$service", "list.$service", []],
     ]);
 
     // Konfigurasi menu sidebar
@@ -67,6 +67,24 @@
 
             <span class="sb-label">Dashboard</span>
         </a>
+
+        {{-- Penugasan Tim (ketua piket, admin) --}}
+        @if ($me?->canAssignTeam())
+            @php $waiting = \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count(); @endphp
+            <a href="{{ $link('team-assignment.index') }}"
+               title="Penugasan Tim"
+               class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('team-assignment.*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
+
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+
+                <span class="sb-label flex-1 whitespace-nowrap">Penugasan Tim</span>
+                @if ($waiting > 0)
+                    <span class="sb-label rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">{{ $waiting }}</span>
+                @endif
+            </a>
+        @endif
 
         {{-- Menu Uji Penetrasi dan Tanggap Insiden --}}
         @foreach ($groups as $label => $group)

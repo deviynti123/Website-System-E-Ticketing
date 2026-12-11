@@ -58,6 +58,8 @@ class TicketPolicy
 
     private function isMember(User $user, Ticket $ticket): bool
     {
-        return $ticket->members()->whereKey($user->getKey())->exists();
+        return $ticket->relationLoaded('members')
+            ? $ticket->members->contains('id', $user->getKey())
+            : $ticket->members()->whereKey($user->getKey())->exists();
     }
 }

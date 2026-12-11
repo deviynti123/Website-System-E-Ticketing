@@ -14,6 +14,17 @@ use Illuminate\View\View;
 
 class TeamAssignmentController extends Controller
 {
+    /** Daftar tiket yang menunggu penugasan, dan yang sudah punya tim (bisa diubah). */
+    public function index(): View
+    {
+        $open = Ticket::with('members')->where('stage', '!=', Ticket::STAGE_CLOSED)->latest('updated_at')->get();
+
+        return view('assignment.index', [
+            'waiting' => $open->where('stage', Ticket::STAGE_SUBMITTED)->values(),
+            'assigned' => $open->where('stage', '!=', Ticket::STAGE_SUBMITTED)->values(),
+        ]);
+    }
+
     public function show(Request $request, string $ticket): View
     {
         $model = Ticket::byCode($ticket)->with(['documents', 'institution', 'members'])->firstOrFail();

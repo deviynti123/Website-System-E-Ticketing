@@ -129,6 +129,14 @@
         <div class="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{{ session('status') }}</div>
     @endif
 
+    {{-- Ketua piket: pengingat tiket yang menunggu penugasan --}}
+    @if (($waitingAssignment ?? 0) > 0)
+        <a href="{{ route('team-assignment.index') }}" class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 hover:bg-blue-100">
+            <span><b>{{ $waitingAssignment }}</b> tiket menunggu penugasan tim.</span>
+            <span class="font-semibold">Tugaskan sekarang &rarr;</span>
+        </a>
+    @endif
+
     {{-- Stat cards --}}
     <div class="grid grid-cols-2 xl:grid-cols-4" style="margin-top:2rem; gap:1.5rem;">
         @foreach ([
@@ -467,10 +475,14 @@
                             <td class="whitespace-nowrap px-3 py-4 text-center align-middle font-semibold {{ $totalFound ? 'text-red-600' : 'text-slate-400' }}">{{ $totalFound }}</td>
 
                             <td class="whitespace-nowrap px-6 py-4 text-center align-middle">
-                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--soft has-arrow" style="width:6.25rem;">
-                                    <span>Lihat</span>
-                                    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                                </a>
+                                @if (! empty($ticket['url']))
+                                    <a href="{{ $ticket['url'] }}" class="btn-row btn-row--soft has-arrow" style="width:6.25rem;">
+                                        <span>Lihat</span>
+                                        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                                    </a>
+                                @else
+                                    <span class="text-slate-300" title="Tiket ini dikerjakan oleh tim pelaksana">&mdash;</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

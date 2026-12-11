@@ -6,6 +6,7 @@ use App\Models\Institution;
 use App\Models\Ticket;
 use App\Models\TicketFinding;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class EloquentTicketRepository implements TicketRepository
 {
@@ -155,11 +156,20 @@ class EloquentTicketRepository implements TicketRepository
         ];
     }
 
-    /** Tombol "Tinjau/Lanjutkan/Lihat" di dashboard mengarah sesuai stage tiket. */
-    private function actionUrl(Ticket $t): string
+    /**
+     * Tombol "Tinjau/Lanjutkan/Lihat" di dashboard mengarah sesuai stage tiket.
+     * Null kalau pengguna tidak punya halaman untuk tiket itu (mis. tim piket tidak mengerjakan analisis).
+     */
+    private function actionUrl(Ticket $t): ?string
     {
-        if ($t->stage === Ticket::STAGE_SUBMITTED && auth()->user()?->canAssignTeam()) {
-            return route('team-assignment.show', $t->code);
+        $user = auth()->user();
+
+        if ($t->stage === Ticket::STAGE_SUBMITTED) {
+            return $user?->canAssignTeam() ? route('team-assignment.show', $t->code) : null;
+        }
+
+        if (! $user || ! Gate::forUser($user)->allows('work', $t)) {
+            return null;
         }
 
         return match ($t->stage) {

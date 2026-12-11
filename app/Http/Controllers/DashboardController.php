@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
 use App\Repositories\TicketRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class DashboardController extends Controller
             'sla' => $tickets->sla(),
             'incident' => $tickets->incidentCounts(),
             'institutionStatus' => $tickets->institutionStatus(),
+            'waitingAssignment' => $request->user()->canAssignTeam() ? Ticket::where('stage', Ticket::STAGE_SUBMITTED)->count() : 0,
             'activeStatus' => $status,
             'importPreview' => $request->session()->get('ticket_import'),
         ]);

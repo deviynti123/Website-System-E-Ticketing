@@ -71,6 +71,8 @@ Route::middleware('auth')->group(function () {
     });
 
     // Penugasan tim oleh ketua piket
+    Route::get('/penugasan-tim', [TeamAssignmentController::class, 'index'])
+        ->middleware(EnsureUserAbility::class.':canAssignTeam')->name('team-assignment.index');
     Route::get('/penugasan-tim/{ticket}', [TeamAssignmentController::class, 'show'])->name('team-assignment.show');
     Route::put('/penugasan-tim/{ticket}', [TeamAssignmentController::class, 'update'])->name('team-assignment.update');
 

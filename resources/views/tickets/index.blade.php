@@ -158,16 +158,20 @@
                                 @php
                                     $rowBtn = ['open' => 'soft', 'ongoing' => 'solid'][$st] ?? 'ghost';
                                 @endphp
-                                <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--{{ $rowBtn }} {{ $rowBtn === 'ghost' ? '' : 'has-arrow' }}">
-                                    <span>{{ $actionLabel[$st] ?? 'Lihat' }}</span>
-                                    <span class="ico">
-                                        @if ($rowBtn === 'ghost')
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                                        @else
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                                        @endif
-                                    </span>
-                                </a>
+                                @if (! empty($ticket['url']))
+                                    <a href="{{ $ticket['url'] ?? '#' }}" class="btn-row btn-row--{{ $rowBtn }} {{ $rowBtn === 'ghost' ? '' : 'has-arrow' }}">
+                                        <span>{{ $actionLabel[$st] ?? 'Lihat' }}</span>
+                                        <span class="ico">
+                                            @if ($rowBtn === 'ghost')
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            @else
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                                            @endif
+                                        </span>
+                                    </a>
+                                @else
+                                    <span class="text-slate-300" title="Tiket ini dikerjakan oleh tim pelaksana">&mdash;</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
