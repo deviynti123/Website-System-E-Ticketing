@@ -12,7 +12,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function all(?string $status = null): array
     {
-        $query = Ticket::with(['analyst', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
+        $query = Ticket::with(['members', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
 
         if ($status && ($stages = Ticket::stagesForStatus($status))) {
             $query->whereIn('stage', $stages);
@@ -23,7 +23,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function find(string $id): ?array
     {
-        $ticket = Ticket::with(['analyst', 'findings.items'])->byCode($id)->first();
+        $ticket = Ticket::with(['members', 'findings.items'])->byCode($id)->first();
 
         return $ticket ? $this->toArray($ticket) : null;
     }
@@ -89,7 +89,7 @@ class EloquentTicketRepository implements TicketRepository
     /** Bentuk array yang sama dengan DummyTicketRepository, jadi view lama tetap jalan. */
     private function toArray(Ticket $t): array
     {
-        $analyst = $t->analyst?->name;
+        $members = $t->members->pluck('name')->implode(', ');
 
         return [
             'id' => $t->code,
@@ -97,8 +97,8 @@ class EloquentTicketRepository implements TicketRepository
             'institution_code' => $t->institution_id ? sprintf('INS-%03d', $t->institution_id) : null,
             'target' => $t->target ?? '',
             'service' => $t->service_type,
-            'analyst' => $analyst ?? $t->team ?? '-',
-            'team' => $t->team ?? $analyst ?? '-',
+            'analyst' => $members ?: ($t->team ?: '-'),
+            'team' => $t->team ?: ($members ?: '-'),
             'status' => $t->status,                 // open | ongoing | closed
             'stage' => $t->stage,
             'updated' => $t->updated_at?->locale('id')->diffForHumans() ?? '',

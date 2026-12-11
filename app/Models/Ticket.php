@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
@@ -42,7 +44,7 @@ class Ticket extends Model
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
         'team', 'team_email', 'start_date', 'end_date',
-        'requested_by', 'assigned_to', 'assigned_by', 'assigned_at',
+        'requested_by', 'assigned_by', 'assigned_at',
         'stage', 'closed_at',
     ];
 
@@ -126,9 +128,18 @@ class Ticket extends Model
         return $this->belongsTo(User::class, 'requested_by');
     }
 
-    public function analyst(): BelongsTo
+    /** Pelaksana yang ditugaskan pada tiket ini (tim bisa beranggota banyak). */
+    public function members(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'assigned_to');
+        return $this->belongsToMany(User::class, 'ticket_assignments')->withTimestamps();
+    }
+
+    /** Tiket yang boleh dilihat pengguna: pelaksana hanya tiket timnya, role lain semuanya. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->hasRole(User::ROLE_PELAKSANA)
+            ? $query->whereHas('members', fn ($q) => $q->whereKey($user->getKey()))
+            : $query;
     }
 
     public function assigner(): BelongsTo

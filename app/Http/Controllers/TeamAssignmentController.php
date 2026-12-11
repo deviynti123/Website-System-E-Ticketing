@@ -7,24 +7,23 @@ use App\Services\TicketWorkflow;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class TeamAssignmentController extends Controller
 {
     public function show(Request $request, string $ticket): View
     {
-        $this->authorizeAssign($request);
+        $model = Ticket::byCode($ticket)->with(['documents', 'institution'])->firstOrFail();
+        Gate::authorize('assignTeam', $model);
 
-        return view('assignment.show', [
-            'ticket' => Ticket::byCode($ticket)->with(['documents', 'institution'])->firstOrFail(),
-        ]);
+        return view('assignment.show', ['ticket' => $model]);
     }
 
     public function update(Request $request, TicketWorkflow $workflow, string $ticket): RedirectResponse
     {
-        $this->authorizeAssign($request);
-
         $model = Ticket::byCode($ticket)->firstOrFail();
+        Gate::authorize('assignTeam', $model);
 
         $data = $request->validate([
             'team' => ['required', 'string', 'max:100'],
@@ -52,10 +51,5 @@ class TeamAssignmentController extends Controller
 
         return redirect()->route('dashboard')
             ->with('status', "Tim {$data['team']} ditugaskan pada tiket {$model->code}.");
-    }
-
-    private function authorizeAssign(Request $request): void
-    {
-        abort_unless($request->user()?->canAssignTeam(), 403, 'Hanya ketua piket yang bisa menugaskan tim.');
     }
 }

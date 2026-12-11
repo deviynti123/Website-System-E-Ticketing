@@ -8,6 +8,7 @@ use App\Services\TicketWorkflow;
 use App\Support\OwaspProgress;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 class RemediationController extends Controller
@@ -27,11 +28,11 @@ class RemediationController extends Controller
         }
 
         return view('remediation.show', [
-            'ticket'   => $this->findTicket($tickets, $ticket),
+            'ticket' => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
             'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
-            'report'   => $this->latestReport($model),
+            'report' => $this->latestReport($model),
             'ticketModel' => $this->withHistory($model),
         ]);
     }
@@ -44,8 +45,8 @@ class RemediationController extends Controller
             ['report' => ['required', 'file', 'mimes:pdf,docx', 'max:10240']],
             [
                 'report.required' => 'Pilih dokumen perbaikan terlebih dahulu.',
-                'report.mimes'    => 'Format file harus PDF atau DOCX.',
-                'report.max'      => 'Ukuran file maksimal 10 MB.',
+                'report.mimes' => 'Format file harus PDF atau DOCX.',
+                'report.max' => 'Ukuran file maksimal 10 MB.',
             ]
         );
 
@@ -54,9 +55,9 @@ class RemediationController extends Controller
 
         try {
             $workflow->addRemediation($model, [
-                'name'   => $file->getClientOriginalName(),
-                'path'   => $path,
-                'size'   => $file->getSize(),
+                'name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'size' => $file->getSize(),
                 'sha256' => hash_file('sha256', $file->getRealPath()),
             ], $request->user());
         } catch (DomainException $e) {
@@ -83,11 +84,11 @@ class RemediationController extends Controller
         }
 
         return view('remediation.result', [
-            'ticket'   => $this->findTicket($tickets, $ticket),
+            'ticket' => $this->findTicket($tickets, $ticket),
             'ticketId' => $ticket,
             'isIncident' => $model->service_type === Ticket::SERVICE_INCIDENT,
             'progress' => OwaspProgress::forTicket($model),
-            'report'   => $this->latestReport($model),
+            'report' => $this->latestReport($model),
             'ticketModel' => $this->withHistory($model),
         ]);
     }
@@ -97,11 +98,11 @@ class RemediationController extends Controller
         $model = $this->findModel($ticket);
 
         $validated = $request->validate([
-            'status'        => ['nullable', 'array'],
-            'status.*'      => ['in:open,partially_open,close'],
-            'item_status'   => ['nullable', 'array'],
+            'status' => ['nullable', 'array'],
+            'status.*' => ['in:open,partially_open,close'],
+            'item_status' => ['nullable', 'array'],
             'item_status.*' => ['in:open,partially_open,close'],
-            'action'        => ['nullable', 'in:save,close'],
+            'action' => ['nullable', 'in:save,close'],
         ]);
 
         try {
@@ -143,9 +144,13 @@ class RemediationController extends Controller
         return redirect()->route('remediation.result', $model->code)->with('status', 'Tiket dibuka kembali.');
     }
 
+    /** Tiket dari kode di alamat; hanya yang berhak mengerjakannya (pelaksana tim, ketua, admin) yang lolos. */
     private function findModel(string $code): Ticket
     {
-        return Ticket::byCode($code)->firstOrFail();
+        $ticket = Ticket::byCode($code)->firstOrFail();
+        Gate::authorize('work', $ticket);
+
+        return $ticket;
     }
 
     private function findTicket(TicketRepository $tickets, string $id): array

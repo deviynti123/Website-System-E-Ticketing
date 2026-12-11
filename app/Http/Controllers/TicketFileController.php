@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ticket;
 use App\Support\TicketHistory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,16 +18,24 @@ class TicketFileController extends Controller
 {
     public function document(Request $request, string $ticket, int $document): StreamedResponse
     {
-        $file = Ticket::byCode($ticket)->firstOrFail()->documents()->whereKey($document)->firstOrFail();
+        $file = $this->authorizedTicket($ticket)->documents()->whereKey($document)->firstOrFail();
 
         return $this->send($request, $file->path, $file->name);
     }
 
     public function report(Request $request, string $ticket, int $report): StreamedResponse
     {
-        $file = Ticket::byCode($ticket)->firstOrFail()->remediationReports()->whereKey($report)->firstOrFail();
+        $file = $this->authorizedTicket($ticket)->remediationReports()->whereKey($report)->firstOrFail();
 
         return $this->send($request, $file->path, $file->name);
+    }
+
+    private function authorizedTicket(string $code): Ticket
+    {
+        $ticket = Ticket::byCode($code)->firstOrFail();
+        Gate::authorize('view', $ticket);
+
+        return $ticket;
     }
 
     private function send(Request $request, string $path, string $name): StreamedResponse

@@ -142,7 +142,7 @@ class TicketController extends Controller
 
     private function authorizeSubmit(Request $request): void
     {
-        abort_unless($request->user()?->canSubmitTickets(), 403, 'Hanya tim piket yang bisa mengajukan tiket.');
+        abort_unless($request->user()?->canSubmitTickets(), 403, 'Hanya tim piket atau admin yang bisa mengajukan tiket.');
     }
 
     public function downloadTemplate()
