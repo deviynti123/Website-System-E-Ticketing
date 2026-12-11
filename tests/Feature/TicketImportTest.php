@@ -92,11 +92,13 @@ class TicketImportTest extends TestCase
     public function alur_unggah_pratinjau_lalu_buat_tiket(): void
     {
         $user = User::factory()->create();
-        $csv = tempnam(sys_get_temp_dir(), 'csv');
-        file_put_contents($csv, implode(',', self::HEADER)."\n1,Dinas Baru,Uji Penetrasi,A01,Akses admin,,,,,,\n");
-        $file = new UploadedFile($csv, 'tiket.csv', null, null, true);
+        $file = UploadedFile::fake()->createWithContent(
+            'tiket.csv',
+            implode(',', self::HEADER)."\n1,Dinas Baru,Uji Penetrasi,A01,Akses admin,,,,,,\n",
+        );
 
         $this->actingAs($user)->post(route('ticket-import.preview'), ['file' => $file])
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('ticket-import.index'));
         $this->assertSame(0, Ticket::count());
 
