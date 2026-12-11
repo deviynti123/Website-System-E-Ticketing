@@ -121,32 +121,8 @@ class TicketWorkflow
         });
     }
 
-    /** Pra Pelaksanaan: admin menjadwalkan & menugaskan tim/analis. */
-    public function assign(Ticket $ticket, User $analyst, ?User $by = null, array $schedule = []): Ticket
-    {
-        if (! $analyst->hasRole(User::ROLE_ANALIS)) {
-            throw new DomainException('Penugasan hanya bisa diberikan kepada pengguna dengan role analis.');
-        }
-
-        return DB::transaction(function () use ($ticket, $analyst, $by, $schedule) {
-            $ticket = $this->lock($ticket);
-            $this->assertStage($ticket, [Ticket::STAGE_SUBMITTED, Ticket::STAGE_ASSIGNED], 'Penugasan tim');
-
-            $ticket->update(Arr::only($schedule, ['team', 'team_email', 'start_date', 'end_date']) + [
-                'assigned_to' => $analyst->id,
-                'assigned_by' => $by?->id,
-                'assigned_at' => now(),
-                'stage' => Ticket::STAGE_ASSIGNED,
-            ]);
-
-            $this->log($ticket, 'assigned', $by, ['analyst_id' => $analyst->id]);
-
-            return $ticket;
-        });
-    }
-
     /**
-     * Pelaksanaan: analis menilai kategori OWASP satu per satu.
+     * Pelaksanaan: pelaksana menilai kategori OWASP satu per satu.
      *
      * Tiap kategori punya tiga kemungkinan:
      *   not_tested = belum diuji (tidak disimpan)

@@ -67,7 +67,7 @@ class TeamAssignmentTest extends TestCase
     {
         $ticket = $this->ticketWithoutTeam();
 
-        foreach ([User::ROLE_PIKET, User::ROLE_PELAKSANA, User::ROLE_INSTANSI] as $role) {
+        foreach ([User::ROLE_PIKET, User::ROLE_PELAKSANA] as $role) {
             $user = $this->user($role);
             $this->actingAs($user)->get(route('team-assignment.show', $ticket->code))->assertForbidden();
             $this->actingAs($user)->put(route('team-assignment.update', $ticket->code), $this->payload())->assertForbidden();

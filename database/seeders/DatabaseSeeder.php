@@ -23,16 +23,16 @@ class DatabaseSeeder extends Seeder
         $analyst = [];
         foreach (['Jane Doe', 'James Smith', 'John Wayne', 'Olivia Smith', 'Richard Roe'] as $name) {
             $analyst[$name] = User::create([
-                'name'     => $name,
-                'email'    => strtolower(str_replace(' ', '.', $name)) . '@csirt.test',
+                'name' => $name,
+                'email' => strtolower(str_replace(' ', '.', $name)).'@csirt.test',
                 'password' => 'password',
-                'role'     => User::ROLE_ANALIS,
+                'role' => User::ROLE_PELAKSANA,
             ]);
         }
 
         $instansi = User::create([
             'name' => 'Rizky Pratama', 'email' => 'rizky.pratama@jabarprov.go.id',
-            'password' => 'password', 'role' => User::ROLE_INSTANSI,
+            'password' => 'password', 'role' => User::ROLE_PIKET,
         ]);
 
         // Satu tiket di tiap tahap, meniru data contoh di desain dashboard.
@@ -80,15 +80,15 @@ class DatabaseSeeder extends Seeder
     {
         $ticket = Ticket::create($attrs + [
             'institution_number' => 'ST/941/KOMINFO/X/2026',
-            'pic_name'           => $requester->name,
-            'pic_email'          => $requester->email,
-            'pic_phone'          => '+62 812-9876-5432',
-            'team_email'         => 'tim@csirt.test',
-            'start_date'         => now()->addDays(3)->toDateString(),
-            'end_date'           => now()->addDays(10)->toDateString(),
-            'requested_by'       => $requester->id,
-            'assigned_to'        => $analyst?->id,
-            'assigned_at'        => $analyst ? now()->subDay() : null,
+            'pic_name' => $requester->name,
+            'pic_email' => $requester->email,
+            'pic_phone' => '+62 812-9876-5432',
+            'team_email' => 'tim@csirt.test',
+            'start_date' => now()->addDays(3)->toDateString(),
+            'end_date' => now()->addDays(10)->toDateString(),
+            'requested_by' => $requester->id,
+            'assigned_to' => $analyst?->id,
+            'assigned_at' => $analyst ? now()->subDay() : null,
         ]);
 
         $ticket->update(['code' => sprintf('TCK-%03d', $ticket->id)]);
@@ -101,7 +101,7 @@ class DatabaseSeeder extends Seeder
             RemediationReport::create([
                 'ticket_id' => $ticket->id, 'round' => 1, 'name' => 'laporan-perbaikan.pdf',
                 'path' => 'seed/laporan-perbaikan.pdf', 'size' => 2_400_000,
-                'sha256' => hash('sha256', 'seed-' . $ticket->id), 'submitted_by' => $requester->id,
+                'sha256' => hash('sha256', 'seed-'.$ticket->id), 'submitted_by' => $requester->id,
             ]);
         }
 

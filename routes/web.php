@@ -87,5 +87,4 @@ Route::middleware('auth')->group(function () {
     Route::get('/tanggap-insiden/tiket', [TicketListController::class, 'index'])
         ->defaults('service', 'incident')->name('list.incident');
 
-    Route::post('/analisis-kerentanan/{ticket}/tugaskan', [VulnerabilityAnalysisController::class, 'assign'])->name('analysis.assign');
 });
