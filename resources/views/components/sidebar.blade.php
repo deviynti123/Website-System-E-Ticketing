@@ -10,28 +10,67 @@
         ?? ($ticketCode ? \App\Models\Ticket::byCode($ticketCode)->value('service_type') : null)
         ?? session('ticket_service', 'pentest');
 
-    // label => [nama route, pola menu aktif, parameter]
-    // Kedua layanan memakai alur yang sama; dibedakan lewat ?service= atau nama route list.*
     $me = auth()->user();
-    $menu = fn (string $service) => array_filter([
-        'Pengajuan Tiket'      => $me?->canSubmitTickets() ? ['tickets.create', 'tickets.*', ['service' => $service]] : null,
-        ($me?->hasRole(\App\Models\User::ROLE_PELAKSANA) ? 'Tiket Saya' : 'Daftar Tiket') => ["list.$service", "list.$service", []],
-    ]);
 
-    // Konfigurasi menu sidebar
-    $groups = [
-        'Uji Penetrasi' => [
-            'service' => 'pentest',
-            'icon' => 'm8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4',
-            'items' => $menu('pentest'),
-        ],
+    // Tiket pertama milik pelaksana di tiap tahap kerja, supaya menu langsung membuka tiketnya.
+    $myTicketCode = fn (array $stages) => $me?->hasRole(\App\Models\User::ROLE_PELAKSANA)
+        ? $me->assignedTickets()->whereIn('stage', $stages)->orderBy('tickets.created_at')->value('tickets.code')
+        : null;
+    $analysisCode = $myTicketCode([\App\Models\Ticket::STAGE_ASSIGNED, \App\Models\Ticket::STAGE_ANALYSIS]);
+    $remediationCode = $myTicketCode([\App\Models\Ticket::STAGE_REMEDIATION, \App\Models\Ticket::STAGE_VERIFICATION]);
+    $remediationRoute = ($me && $remediationCode && \App\Models\Ticket::byCode($remediationCode)->value('stage') === \App\Models\Ticket::STAGE_VERIFICATION) ? 'remediation.result' : 'remediation.show';
 
-        'Tanggap Insiden' => [
-            'service' => 'incident',
-            'icon' => 'M12 9v4m0 4h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z',
-            'items' => $menu('incident'),
-        ],
+    // Path ikon (gaya sama dengan Dashboard/Monitoring: stroke 2, 24x24)
+    $icons = [
+        'submit'   => 'M12 5v14M5 12h14',
+        'import'   => 'M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+        'institution' => 'M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01',
+        'list'     => 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+        'assign'   => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+        'analysis' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3M11 8v3l2 2',
+        'fix'      => 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z',
     ];
+
+    // Item segmen: [label, ikon, route, parameter, pola route aktif, service (opsional, untuk membedakan item satu route), badge]
+    $item = fn (string $label, string $icon, string $route, array $params = [], ?string $pattern = null, ?string $service = null, int $badge = 0) =>
+        compact('label', 'icon', 'route', 'params', 'pattern', 'service', 'badge');
+
+    $submitItems = [
+        $item('Pengajuan Uji Penetrasi', 'submit', 'tickets.create', ['service' => 'pentest'], 'tickets.*', 'pentest'),
+        $item('Pengajuan Tanggap Insiden', 'submit', 'tickets.create', ['service' => 'incident'], 'tickets.*', 'incident'),
+    ];
+    $listItems = [
+        $item('Daftar Tiket Uji Penetrasi', 'list', 'list.pentest', [], 'list.pentest'),
+        $item('Daftar Tiket Tanggap Insiden', 'list', 'list.incident', [], 'list.incident'),
+    ];
+    $institutionItem = $item('Data Instansi', 'institution', 'institutions.index', [], 'institutions.*');
+    $importItem = $item('Impor Tiket Excel', 'import', 'ticket-import.index', [], 'ticket-import.*');
+
+    $waiting = $me?->canAssignTeam() ? \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count() : 0;
+
+    // Segmen per role. Admin melihat segmen Admin (paling atas) lalu segmen role lain untuk pengecekan.
+    $segments = array_values(array_filter([
+        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [...$listItems, $institutionItem, $importItem]] : null,
+        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [...$submitItems, $importItem, $institutionItem, ...$listItems]] : null,
+        $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
+            $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
+            $institutionItem,
+            ...$listItems,
+        ]] : null,
+        $me?->hasRole(\App\Models\User::ROLE_PELAKSANA, \App\Models\User::ROLE_ADMIN) ? ['title' => 'Pelaksana', 'items' => [
+            ...$listItems,
+            $item('Analisis Kerentanan', 'analysis', 'analysis.show', array_filter(['ticket' => $analysisCode]), 'analysis.*'),
+            $item('Perbaikan & Verifikasi', 'fix', $remediationRoute, array_filter(['ticket' => $remediationCode]), 'remediation.*'),
+        ]] : null,
+    ]));
+
+    $isItemActive = function (array $i) use ($active, $currentService, $routeName): bool {
+        if (! $active($i['pattern'])) {
+            return false;
+        }
+
+        return $i['service'] === null || $i['service'] === $currentService;
+    };
 @endphp
 
 <aside class="sidebar shrink-0 overflow-hidden bg-white border-r border-slate-200 flex flex-col sticky top-0 h-screen">
@@ -68,84 +107,33 @@
             <span class="sb-label">Dashboard</span>
         </a>
 
-        {{-- Penugasan Tim (ketua piket, admin) --}}
-        @if ($me?->canAssignTeam())
-            @php $waiting = \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count(); @endphp
-            <a href="{{ $link('team-assignment.index') }}"
-               title="Penugasan Tim"
-               class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('team-assignment.*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
+        {{-- Segmen per role: judul role, lalu daftar item langsung --}}
+        @foreach ($segments as $segment)
+            <div class="mt-2 border-t border-slate-100 pt-3">
+                <p class="sb-label px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $segment['title'] }}</p>
 
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
+                <div class="space-y-1">
+                    @foreach ($segment['items'] as $i)
+                        <a href="{{ $link($i['route'], $i['params']) }}"
+                           title="{{ $i['label'] }}"
+                           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $isItemActive($i) ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
 
-                <span class="sb-label flex-1 whitespace-nowrap">Penugasan Tim</span>
-                @if ($waiting > 0)
-                    <span class="sb-label rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">{{ $waiting }}</span>
-                @endif
-            </a>
-        @endif
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="{{ $icons[$i['icon']] }}"/>
+                            </svg>
 
-        {{-- Menu Uji Penetrasi dan Tanggap Insiden --}}
-        @foreach ($groups as $label => $group)
+                            <span class="sb-label flex-1 whitespace-nowrap">{{ $i['label'] }}</span>
 
-            @php
-                $isCurrent = $group['service'] === $currentService;
-                $open = $isCurrent && collect($group['items'])->contains(fn ($i) => $active($i[1]));
-            @endphp
-
-            <details class="group" {{ $open ? 'open' : '' }}>
-
-                <summary title="{{ $label }}"
-                         class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 cursor-pointer list-none text-slate-600 hover:bg-slate-50 font-medium">
-
-                    {{-- Ikon masing-masing layanan --}}
-                    <svg class="w-5 h-5 shrink-0"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         stroke-linecap="round"
-                         stroke-linejoin="round"
-                         viewBox="0 0 24 24">
-
-                        <path d="{{ $group['icon'] }}"/>
-                    </svg>
-
-                    <span class="sb-label flex-1 whitespace-nowrap">
-                        {{ $label }}
-                    </span>
-
-                    {{-- Dropdown Arrow --}}
-                    <svg class="sb-chev w-4 h-4 text-slate-400 transition group-open:rotate-180"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         viewBox="0 0 24 24">
-
-                        <path d="m6 9 6 6 6-6"/>
-                    </svg>
-
-                </summary>
-
-                {{-- Submenu --}}
-                <div class="sb-sub mt-1 ml-7 space-y-0.5">
-
-                    @foreach ($group['items'] as $text => [$route, $pattern, $params])
-
-                        <a href="{{ $link($route, $params) }}"
-                           class="block rounded-md px-3 py-1.5 text-[13px] whitespace-nowrap {{ $isCurrent && $active($pattern) ? 'text-blue-600 font-medium bg-blue-50/60' : 'text-slate-500 hover:text-slate-800' }}">
-
-                            {{ $text }}
-
+                            @if ($i['badge'] > 0)
+                                <span class="sb-label rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">{{ $i['badge'] }}</span>
+                            @endif
                         </a>
-
                     @endforeach
-
                 </div>
-
-            </details>
-
+            </div>
         @endforeach
+
+        <div class="mt-2 border-t border-slate-100 pt-3"></div>
 
         {{-- Monitoring --}}
         <a href="{{ $link('monitoring') }}"
@@ -158,20 +146,6 @@
 
             <span class="sb-label whitespace-nowrap">Monitoring</span>
         </a>
-
-        {{-- Data Instansi (tim piket, ketua piket, admin) --}}
-        @if ($me?->canManageInstitutions())
-        <a href="{{ $link('institutions.index') }}"
-           title="Data Instansi"
-           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $active('institutions.*') ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
-
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/>
-            </svg>
-
-            <span class="sb-label whitespace-nowrap">Data Instansi</span>
-        </a>
-        @endif
 
         {{-- Pengaturan Sistem --}}
         <a href="{{ $link('settings') }}"
