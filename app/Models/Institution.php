@@ -16,7 +16,12 @@ class Institution extends Model
     /** ID instansi yang ditampilkan di tabel, misalnya INS-007. */
     public function code(): string
     {
-        return sprintf('INS-%03d', $this->id);
+        return self::codeFor($this->id);
+    }
+
+    public static function codeFor(int $id): string
+    {
+        return sprintf('INS-%03d', $id);
     }
 
     public function tickets(): HasMany

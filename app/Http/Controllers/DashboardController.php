@@ -18,6 +18,7 @@ class DashboardController extends Controller
             'owasp' => $tickets->owaspDistribution(),
             'sla' => $tickets->sla(),
             'incident' => $tickets->incidentCounts(),
+            'institutionStatus' => $tickets->institutionStatus(),
             'activeStatus' => $status,
             'importPreview' => $request->session()->get('ticket_import'),
         ]);

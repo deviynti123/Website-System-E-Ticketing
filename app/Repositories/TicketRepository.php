@@ -19,4 +19,11 @@ interface TicketRepository
 
     /** ['ransomware' => , 'defacement' => ] jumlah tiket Tanggap Insiden per jenis insiden. */
     public function incidentCounts(): array;
+
+    /**
+     * Jumlah tiket open / ongoing / closed per instansi (berdasarkan institution_id), terbanyak dulu.
+     *
+     * @return list<array{id:int,code:string,name:string,open:int,ongoing:int,closed:int,total:int}>
+     */
+    public function institutionStatus(int $limit = 8): array;
 }

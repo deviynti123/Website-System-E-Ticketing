@@ -135,9 +135,9 @@ class Ticket extends Model
     }
 
     /** Tiket yang boleh dilihat pengguna: pelaksana hanya tiket timnya, role lain semuanya. */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        return $user->hasRole(User::ROLE_PELAKSANA)
+        return $user?->hasRole(User::ROLE_PELAKSANA)
             ? $query->whereHas('members', fn ($q) => $q->whereKey($user->getKey()))
             : $query;
     }

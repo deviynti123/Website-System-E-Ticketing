@@ -2,8 +2,10 @@
 
 namespace App\Repositories;
 
+use App\Models\Institution;
 use App\Models\Ticket;
 use App\Models\TicketFinding;
+use Illuminate\Database\Eloquent\Builder;
 
 class EloquentTicketRepository implements TicketRepository
 {
@@ -12,7 +14,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function all(?string $status = null): array
     {
-        $query = Ticket::with(['members', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
+        $query = $this->visible()->with(['members', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
 
         if ($status && ($stages = Ticket::stagesForStatus($status))) {
             $query->whereIn('stage', $stages);
@@ -23,14 +25,14 @@ class EloquentTicketRepository implements TicketRepository
 
     public function find(string $id): ?array
     {
-        $ticket = Ticket::with(['members', 'findings.items'])->byCode($id)->first();
+        $ticket = $this->visible()->with(['members', 'findings.items'])->byCode($id)->first();
 
         return $ticket ? $this->toArray($ticket) : null;
     }
 
     public function stats(): array
     {
-        $byStage = Ticket::query()
+        $byStage = $this->visible()
             ->selectRaw('stage, COUNT(*) as total')
             ->groupBy('stage')
             ->pluck('total', 'stage');
@@ -51,7 +53,7 @@ class EloquentTicketRepository implements TicketRepository
         $names = config('owasp');
 
         return TicketFinding::query()
-            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST))
+            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST)->visibleTo(auth()->user()))
             ->selectRaw('owasp_code, SUM(`count`) as total')
             ->groupBy('owasp_code')
             ->orderByDesc('total')
@@ -73,7 +75,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function incidentCounts(): array
     {
-        $counts = Ticket::query()
+        $counts = $this->visible()
             ->where('service_type', Ticket::SERVICE_INCIDENT)
             ->whereNotNull('incident_type')
             ->selectRaw('incident_type, COUNT(*) as total')
@@ -86,6 +88,44 @@ class EloquentTicketRepository implements TicketRepository
         ];
     }
 
+    public function institutionStatus(int $limit = 8): array
+    {
+        $rows = $this->visible()
+            ->whereNotNull('institution_id')
+            ->selectRaw('institution_id, stage, COUNT(*) as total')
+            ->groupBy('institution_id', 'stage')
+            ->get();
+
+        $names = Institution::whereIn('id', $rows->pluck('institution_id')->unique())->pluck('name', 'id');
+
+        return $rows->groupBy('institution_id')
+            ->map(function ($group, $id) use ($names) {
+                $count = fn (string $status) => (int) $group->whereIn('stage', Ticket::stagesForStatus($status))->sum('total');
+
+                return [
+                    'id' => (int) $id,
+                    'code' => Institution::codeFor((int) $id),
+                    'name' => (string) ($names[$id] ?? '-'),
+                    'open' => $count('open'),
+                    'ongoing' => $count('ongoing'),
+                    'closed' => $count('closed'),
+                    'total' => (int) $group->sum('total'),
+                ];
+            })
+            ->sortBy([['total', 'desc'], ['name', 'asc']])
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
+    /** Tiket yang boleh dilihat pengguna yang sedang login (pelaksana hanya tiket timnya). */
+    private function visible(): Builder
+    {
+        $user = auth()->user();
+
+        return $user ? Ticket::query()->visibleTo($user) : Ticket::query();
+    }
+
     /** Bentuk array yang sama dengan DummyTicketRepository, jadi view lama tetap jalan. */
     private function toArray(Ticket $t): array
     {
@@ -94,7 +134,7 @@ class EloquentTicketRepository implements TicketRepository
         return [
             'id' => $t->code,
             'institution' => $t->institution_name,
-            'institution_code' => $t->institution_id ? sprintf('INS-%03d', $t->institution_id) : null,
+            'institution_code' => $t->institution_id ? Institution::codeFor($t->institution_id) : null,
             'target' => $t->target ?? '',
             'service' => $t->service_type,
             'analyst' => $members ?: ($t->team ?: '-'),

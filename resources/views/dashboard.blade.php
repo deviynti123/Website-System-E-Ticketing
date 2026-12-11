@@ -217,6 +217,70 @@
         </section>
     </div>
 
+    {{-- Status tiket per instansi: open / on going / closed --}}
+    @php
+        $instStatus = collect($institutionStatus ?? []);
+        $maxInst = max(1, (int) $instStatus->max('total'));
+        $instLegend = ['open' => 'Open', 'ongoing' => 'On Going', 'closed' => 'Closed'];
+    @endphp
+    <style>
+        .ist { --ist-open:#10b981; --ist-ongoing:#f59e0b; --ist-closed:#ef4444; --ist-track:#f1f5f9; --ist-ink:#0f172a; --ist-ink2:#64748b; }
+        html.dark .ist { --ist-open:#34d399; --ist-ongoing:#fbbf24; --ist-closed:#f87171; --ist-track:#1e293b; --ist-ink:#e2e8f0; --ist-ink2:#94a3b8; }
+        .ist-legend { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; font-size:.75rem; color:var(--ist-ink2); }
+        .ist-legend i { display:inline-block; width:.6rem; height:.6rem; border-radius:9999px; margin-right:.4rem; vertical-align:baseline; }
+        .ist-list { list-style:none; margin:1.75rem 0 0; padding:0; display:flex; flex-direction:column; gap:1.1rem; }
+        .ist-row { display:grid; grid-template-columns:minmax(0, 15rem) minmax(0, 1fr) 3rem; align-items:center; gap:1.25rem; }
+        .ist-name { min-width:0; }
+        .ist-name b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.8125rem; font-weight:600; color:var(--ist-ink); }
+        .ist-name small { display:block; margin-top:.1rem; font-size:.6875rem; color:var(--ist-ink2); }
+        .ist-track { height:.75rem; border-radius:9999px; background:var(--ist-track); overflow:hidden; }
+        .ist-bar { display:flex; height:100%; gap:2px; border-radius:9999px; overflow:hidden; }
+        .ist-seg { min-width:.35rem; }
+        .ist-seg--open { background:var(--ist-open); }
+        .ist-seg--ongoing { background:var(--ist-ongoing); }
+        .ist-seg--closed { background:var(--ist-closed); }
+        .ist-total { text-align:right; font-size:.875rem; font-weight:700; color:var(--ist-ink); font-variant-numeric:tabular-nums; }
+        @media (max-width: 640px) { .ist-row { grid-template-columns:minmax(0, 1fr) 2.5rem; } .ist-track { grid-column:1 / -1; order:3; } }
+    </style>
+    <section class="ist rounded-xl border border-slate-200 bg-white" style="margin-top:2rem; padding:2rem;" data-aos="fade-up" id="institutionStatus">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="font-semibold text-slate-900">Status Tiket per Instansi</h2>
+                <p class="mt-1 text-xs text-slate-500">Jumlah tiket open, on going, dan closed pada tiap instansi{{ $instStatus->isNotEmpty() ? ' (maksimal 8 instansi dengan tiket terbanyak)' : '' }}.</p>
+            </div>
+            <div class="ist-legend" aria-hidden="true">
+                @foreach ($instLegend as $key => $text)
+                    <span><i style="background:var(--ist-{{ $key }})"></i>{{ $text }}</span>
+                @endforeach
+            </div>
+        </div>
+
+        @if ($instStatus->isEmpty())
+            <p class="text-sm text-slate-500" style="margin-top:1.5rem; text-align:center;">Belum ada tiket yang terkait dengan instansi.</p>
+        @else
+            <ul class="ist-list">
+                @foreach ($instStatus as $row)
+                    <li class="ist-row">
+                        <div class="ist-name">
+                            <b title="{{ $row['name'] }}">{{ $row['name'] }}</b>
+                            <small>{{ $row['code'] }} · {{ $row['open'] }} open · {{ $row['ongoing'] }} on going · {{ $row['closed'] }} closed</small>
+                        </div>
+                        <div class="ist-track" role="img" aria-label="{{ $row['name'] }}: {{ $row['open'] }} open, {{ $row['ongoing'] }} on going, {{ $row['closed'] }} closed">
+                            <div class="ist-bar" style="width: {{ round($row['total'] / $maxInst * 100) }}%;">
+                                @foreach ($instLegend as $key => $text)
+                                    @if ($row[$key] > 0)
+                                        <span class="ist-seg ist-seg--{{ $key }}" style="flex: {{ $row[$key] }} 1 0;" title="{{ $text }}: {{ $row[$key] }}"></span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                        <span class="ist-total" title="Total tiket">{{ $row['total'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
     {{-- Instansi, layanan, dan temuannya --}}
     <section class="rounded-xl border border-slate-200 bg-white" style="margin-top:2rem;" data-aos="fade-up">
         <div class="flex flex-wrap items-center justify-between gap-3" style="padding:1.75rem;">
