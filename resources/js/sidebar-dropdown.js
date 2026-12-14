@@ -45,7 +45,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (isOpen(d)) { close(d); return; }
 
-      groups.forEach((g) => g !== d && isOpen(g) && close(g)); // accordion
+      // accordion hanya di dalam satu segmen role
+      const scope = d.closest('[data-segment]') ?? document;
+      groups.forEach((g) => g !== d && scope.contains(g) && isOpen(g) && close(g));
       open(d);
     });
   });

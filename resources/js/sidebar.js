@@ -17,10 +17,39 @@ function readSegments() {
     try { return JSON.parse(localStorage.getItem(SEG_KEY) || '{}'); } catch (e) { return {}; }
 }
 
-function setSegment(segment, open) {
-    segment.querySelector('.sb-seg-body')?.classList.toggle('hidden', !open);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SEG_ANIM = { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+
+/** Buka / tutup satu segmen. Dengan animate = true, tingginya dianimasikan supaya halus. */
+function setSegment(segment, open, animate = false) {
+    const body = segment.querySelector('.sb-seg-body');
     segment.querySelector('[data-segment-toggle]')?.setAttribute('aria-expanded', open ? 'true' : 'false');
     segment.querySelector('.sb-seg-chev')?.classList.toggle('-rotate-90', !open);
+    if (!body) return;
+
+    body._anim?.cancel();
+
+    if (!animate || reduceMotion) {
+        body.classList.toggle('hidden', !open);
+        return;
+    }
+
+    body.style.overflow = 'hidden';
+
+    if (open) {
+        body.classList.remove('hidden');
+        const h = body.offsetHeight;
+        body._anim = body.animate({ height: ['0px', `${h}px`], opacity: [0, 1] }, SEG_ANIM);
+        body._anim.onfinish = () => { body.style.overflow = ''; };
+        return;
+    }
+
+    const h = body.offsetHeight;
+    body._anim = body.animate({ height: [`${h}px`, '0px'], opacity: [1, 0] }, SEG_ANIM);
+    body._anim.onfinish = () => {
+        body.classList.add('hidden');
+        body.style.overflow = '';
+    };
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -36,8 +65,8 @@ document.addEventListener('click', (event) => {
     const segToggle = event.target.closest('[data-segment-toggle]');
     if (segToggle) {
         const segment = segToggle.closest('[data-segment]');
-        const open = segment.querySelector('.sb-seg-body').classList.contains('hidden');
-        setSegment(segment, open);
+        const open = segToggle.getAttribute('aria-expanded') !== 'true';
+        setSegment(segment, open, true);
         try {
             const saved = readSegments();
             saved[segment.dataset.segment] = open;
