@@ -22,12 +22,11 @@
 <x-layouts.app title="Pengajuan Tiket Uji Penetrasi">
     <div data-aos="fade-down" data-aos-once="true" style="margin-top:.5rem;">
         <h1 class="text-2xl font-bold text-slate-900">Pengajuan Tiket Uji Penetrasi</h1>
-        <p class="text-sm text-slate-500" style="margin-top:.4rem;">Tim piket melengkapi data instansi dan dokumen resmi, lalu ketua piket menentukan tim yang bertugas.</p>
     </div>
 
     {{-- The stepper and every section badge are updated live by the script at the bottom --}}
     <div data-aos="fade-up" data-aos-delay="200" data-aos-once="true" style="margin-top:2rem;">
-        <x-stepper :current="$startStep" />
+        <x-stepper :current="$startStep" :team="false" />
     </div>
 
     <form id="ticketForm" method="POST" action="{{ route('tickets.review') }}" enctype="multipart/form-data" novalidate class="space-y-6" style="margin-top:2rem;">

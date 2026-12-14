@@ -16,7 +16,7 @@
     </div>
 
     <div style="margin-top:2rem;">
-        <x-stepper :current="3" />
+        <x-stepper :current="3" :team="false" />
     </div>
 
     <div class="space-y-6" style="margin-top:2rem;">
