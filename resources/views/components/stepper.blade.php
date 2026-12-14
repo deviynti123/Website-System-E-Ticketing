@@ -20,10 +20,12 @@
 <div {{ $attributes->merge(['class' => 'rounded-2xl border border-slate-200 bg-white shadow-sm', 'style' => 'display:flex; flex-wrap:wrap; gap:1.25rem; padding:1rem;']) }}>
     @foreach ($groups as $group)
         <div style="flex:{{ count($group['steps']) }} 1 {{ count($group['steps']) * 10 }}rem; min-width:0; {{ $loop->last && $loop->count > 1 ? 'border-left:1px dashed #cbd5e1; padding-left:1.25rem;' : '' }}">
+            @if ($team)
             <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem;">
                 <span style="padding:.1rem .6rem; border-radius:9999px; font-size:.7rem; font-weight:700; background:{{ $group['bg'] }}; color:{{ $group['fg'] }};">{{ $group['label'] }}</span>
                 <span class="text-xs text-slate-400">{{ $group['hint'] }}</span>
             </div>
+            @endif
             <div style="display:grid; grid-template-columns:repeat({{ count($group['steps']) }}, minmax(0, 1fr)); gap:.75rem;">
                 @foreach ($group['steps'] as $n)
                     @php [$title, $sub] = $steps[$n]; $done = $n < $current; $active = $n === $current; @endphp
