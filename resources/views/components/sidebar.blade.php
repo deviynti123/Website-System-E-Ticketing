@@ -99,7 +99,7 @@
     </div>
 
     {{-- Navigation --}}
-    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+    <nav class="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-1 text-sm">
 
         {{-- Dashboard --}}
         <a href="{{ $link('dashboard') }}"
