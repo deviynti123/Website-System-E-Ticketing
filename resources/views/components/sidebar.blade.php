@@ -34,34 +34,43 @@
     $item = fn (string $label, string $icon, string $route, array $params = [], ?string $pattern = null, ?string $service = null, int $badge = 0) =>
         compact('label', 'icon', 'route', 'params', 'pattern', 'service', 'badge');
 
-    $submitItems = [
-        $item('Pengajuan Uji Penetrasi', 'submit', 'tickets.create', ['service' => 'pentest'], 'tickets.*', 'pentest'),
-        $item('Pengajuan Tanggap Insiden', 'submit', 'tickets.create', ['service' => 'incident'], 'tickets.*', 'incident'),
+    // Item bergabung yang bisa dibuka ke dua layanan (Uji Penetrasi / Tanggap Insiden)
+    $serviceGroup = fn (string $label, string $icon, array $children) => [
+        'label' => $label, 'icon' => $icon, 'children' => $children, 'badge' => 0,
     ];
-    $listItems = [
-        $item('Daftar Tiket Uji Penetrasi', 'list', 'list.pentest', [], 'list.pentest'),
-        $item('Daftar Tiket Tanggap Insiden', 'list', 'list.incident', [], 'list.incident'),
-    ];
+
+    $submitItem = $serviceGroup('Pengajuan Tiket', 'submit', [
+        $item('Uji Penetrasi', 'submit', 'tickets.create', ['service' => 'pentest'], 'tickets.*', 'pentest'),
+        $item('Tanggap Insiden', 'submit', 'tickets.create', ['service' => 'incident'], 'tickets.*', 'incident'),
+    ]);
+    $listItem = $serviceGroup('Daftar Tiket', 'list', [
+        $item('Uji Penetrasi', 'list', 'list.pentest', [], 'list.pentest'),
+        $item('Tanggap Insiden', 'list', 'list.incident', [], 'list.incident'),
+    ]);
     $importItem = $item('Impor Tiket Excel', 'import', 'ticket-import.index', [], 'ticket-import.*');
 
     $waiting = $me?->canAssignTeam() ? \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count() : 0;
 
     // Segmen per role. Admin melihat segmen Admin (paling atas) lalu segmen role lain untuk pengecekan.
     $segments = array_values(array_filter([
-        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [...$listItems, $importItem]] : null,
-        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [...$submitItems, $importItem, ...$listItems]] : null,
+        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [$listItem, $importItem]] : null,
+        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [$submitItem, $importItem, $listItem]] : null,
         $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
             $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
-            ...$listItems,
+            $listItem,
         ]] : null,
         $me?->hasRole(\App\Models\User::ROLE_PELAKSANA, \App\Models\User::ROLE_ADMIN) ? ['title' => 'Pelaksana', 'items' => [
-            ...$listItems,
+            $listItem,
             $item('Analisis Kerentanan', 'analysis', 'analysis.show', array_filter(['ticket' => $analysisCode]), 'analysis.*'),
             $item('Perbaikan & Verifikasi', 'fix', $remediationRoute, array_filter(['ticket' => $remediationCode]), 'remediation.*'),
         ]] : null,
     ]));
 
-    $isItemActive = function (array $i) use ($active, $currentService, $routeName): bool {
+    $isItemActive = function (array $i) use ($active, $currentService, &$isItemActive): bool {
+        if (isset($i['children'])) {
+            return collect($i['children'])->contains(fn ($c) => $isItemActive($c));
+        }
+
         if (! $active($i['pattern'])) {
             return false;
         }
@@ -117,20 +126,44 @@
 
                 <div class="sb-seg-body space-y-1" @if ($segmentHasActive) data-has-active @endif>
                     @foreach ($segment['items'] as $i)
-                        <a href="{{ $link($i['route'], $i['params']) }}"
-                           title="{{ $i['label'] }}"
-                           class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $isItemActive($i) ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
+                        @if (isset($i['children']))
+                            {{-- Item bergabung: dropdown ke dua layanan --}}
+                            <details class="group" @if ($isItemActive($i)) open @endif>
+                                <summary title="{{ $i['label'] }}"
+                                         class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 cursor-pointer list-none font-medium {{ $isItemActive($i) ? 'text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                        <path d="{{ $icons[$i['icon']] }}"/>
+                                    </svg>
+                                    <span class="sb-label flex-1 whitespace-nowrap">{{ $i['label'] }}</span>
+                                    <svg class="sb-chev w-4 h-4 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                                </summary>
 
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <path d="{{ $icons[$i['icon']] }}"/>
-                            </svg>
+                                <div class="sb-sub mt-1 ml-7 space-y-0.5">
+                                    @foreach ($i['children'] as $c)
+                                        <a href="{{ $link($c['route'], $c['params']) }}"
+                                           title="{{ $i['label'] }} {{ $c['label'] }}"
+                                           class="block rounded-md px-3 py-1.5 text-[13px] whitespace-nowrap {{ $isItemActive($c) ? 'text-blue-600 font-medium bg-blue-50/60' : 'text-slate-500 hover:text-slate-800' }}">
+                                            {{ $c['label'] }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @else
+                            <a href="{{ $link($i['route'], $i['params']) }}"
+                               title="{{ $i['label'] }}"
+                               class="sb-item flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium {{ $isItemActive($i) ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50' }}">
 
-                            <span class="sb-label flex-1 whitespace-nowrap">{{ $i['label'] }}</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <path d="{{ $icons[$i['icon']] }}"/>
+                                </svg>
 
-                            @if ($i['badge'] > 0)
-                                <span class="sb-label rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">{{ $i['badge'] }}</span>
-                            @endif
-                        </a>
+                                <span class="sb-label flex-1 whitespace-nowrap">{{ $i['label'] }}</span>
+
+                                @if ($i['badge'] > 0)
+                                    <span class="sb-label rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-4 text-white">{{ $i['badge'] }}</span>
+                                @endif
+                            </a>
+                        @endif
                     @endforeach
                 </div>
             </div>

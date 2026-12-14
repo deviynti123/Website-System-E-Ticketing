@@ -67,7 +67,7 @@ class SidebarSegmentTest extends TestCase
         $this->actingAs(User::factory()->piket()->create())
             ->get(route('tickets.create', ['service' => 'incident']))
             ->assertOk()
-            ->assertSee('title="Pengajuan Tanggap Insiden"', false);
+            ->assertSee('title="Pengajuan Tiket Tanggap Insiden"', false);
     }
 
     #[Test]
