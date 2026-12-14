@@ -24,7 +24,6 @@
     $icons = [
         'submit'   => 'M12 5v14M5 12h14',
         'import'   => 'M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
-        'institution' => 'M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M9 13h.01M15 13h.01',
         'list'     => 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
         'assign'   => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
         'analysis' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3M11 8v3l2 2',
@@ -43,18 +42,16 @@
         $item('Daftar Tiket Uji Penetrasi', 'list', 'list.pentest', [], 'list.pentest'),
         $item('Daftar Tiket Tanggap Insiden', 'list', 'list.incident', [], 'list.incident'),
     ];
-    $institutionItem = $item('Data Instansi', 'institution', 'institutions.index', [], 'institutions.*');
     $importItem = $item('Impor Tiket Excel', 'import', 'ticket-import.index', [], 'ticket-import.*');
 
     $waiting = $me?->canAssignTeam() ? \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count() : 0;
 
     // Segmen per role. Admin melihat segmen Admin (paling atas) lalu segmen role lain untuk pengecekan.
     $segments = array_values(array_filter([
-        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [...$listItems, $institutionItem, $importItem]] : null,
-        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [...$submitItems, $importItem, $institutionItem, ...$listItems]] : null,
+        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [...$listItems, $importItem]] : null,
+        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [...$submitItems, $importItem, ...$listItems]] : null,
         $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
             $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
-            $institutionItem,
             ...$listItems,
         ]] : null,
         $me?->hasRole(\App\Models\User::ROLE_PELAKSANA, \App\Models\User::ROLE_ADMIN) ? ['title' => 'Pelaksana', 'items' => [

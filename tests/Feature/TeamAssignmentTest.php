@@ -245,7 +245,7 @@ class TeamAssignmentTest extends TestCase
     public function menu_dan_halaman_dibatasi_sesuai_role(): void
     {
         $this->actingAs($this->user(User::ROLE_PELAKSANA))
-            ->get(route('institutions.index'))
+            ->get(route('ticket-import.index'))
             ->assertForbidden();
 
         $this->actingAs($this->user(User::ROLE_KETUA))
@@ -253,11 +253,11 @@ class TeamAssignmentTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($this->user(User::ROLE_PIKET))
-            ->get(route('institutions.index'))
+            ->get(route('ticket-import.index'))
             ->assertOk();
 
         $this->actingAs($this->user(User::ROLE_KETUA))
-            ->get(route('institutions.index'))
-            ->assertOk();
+            ->get(route('ticket-import.index'))
+            ->assertForbidden();
     }
 }

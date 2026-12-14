@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
@@ -51,15 +50,6 @@ Route::middleware('auth')->group(function () {
     // Buka / unduh berkas yang pernah diunggah (dokumen pengajuan dan laporan perbaikan)
     Route::get('/tiket/{ticket}/dokumen/{document}', [TicketFileController::class, 'document'])->whereNumber('document')->name('files.document');
     Route::get('/tiket/{ticket}/laporan-perbaikan/{report}', [TicketFileController::class, 'report'])->whereNumber('report')->name('files.report');
-
-    // Data instansi + import dari Excel/CSV (tim piket, ketua piket, admin)
-    Route::middleware(EnsureUserAbility::class.':canManageInstitutions')->group(function () {
-        Route::get('/data-instansi', [InstitutionController::class, 'index'])->name('institutions.index');
-        Route::get('/data-instansi/template', [InstitutionController::class, 'template'])->name('institutions.template');
-        Route::post('/data-instansi/pratinjau', [InstitutionController::class, 'preview'])->name('institutions.preview');
-        Route::post('/data-instansi/simpan', [InstitutionController::class, 'store'])->name('institutions.store');
-        Route::delete('/data-instansi/pratinjau', [InstitutionController::class, 'cancel'])->name('institutions.cancel');
-    });
 
     // Impor tiket dari Excel/CSV (hanya yang boleh mengajukan tiket)
     Route::middleware(EnsureUserAbility::class.':canSubmitTickets')->group(function () {

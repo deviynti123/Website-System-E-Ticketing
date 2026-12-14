@@ -10,7 +10,7 @@ class EnsureUserAbility
 {
     /**
      * Tolak (403) bila pengguna tidak memiliki kemampuan role yang diminta,
-     * mis. `canManageInstitutions` atau `canSubmitTickets` pada model User.
+     * mis. `canSubmitTickets` atau `canAssignTeam` pada model User.
      */
     public function handle(Request $request, Closure $next, string $ability): Response
     {
