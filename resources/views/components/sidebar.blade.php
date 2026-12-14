@@ -106,10 +106,16 @@
 
         {{-- Segmen per role: judul role, lalu daftar item langsung --}}
         @foreach ($segments as $segment)
-            <div class="mt-2 border-t border-slate-100 pt-3">
-                <p class="sb-label px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $segment['title'] }}</p>
+            @php $segmentHasActive = collect($segment['items'])->contains(fn ($i) => $isItemActive($i)); @endphp
+            <div class="mt-2 border-t border-slate-100 pt-3" data-segment="{{ \Illuminate\Support\Str::slug($segment['title']) }}">
+                {{-- Judul segmen: klik untuk membuka / menutup daftar item (ditangani resources/js/sidebar.js) --}}
+                <button type="button" data-segment-toggle aria-expanded="true"
+                        class="sb-seg-head flex w-full items-center justify-between px-3 pb-1 text-left">
+                    <span class="sb-label text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $segment['title'] }}</span>
+                    <svg class="sb-label sb-seg-chev h-3.5 w-3.5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
 
-                <div class="space-y-1">
+                <div class="sb-seg-body space-y-1" @if ($segmentHasActive) data-has-active @endif>
                     @foreach ($segment['items'] as $i)
                         <a href="{{ $link($i['route'], $i['params']) }}"
                            title="{{ $i['label'] }}"

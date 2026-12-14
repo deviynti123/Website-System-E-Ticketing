@@ -13,7 +13,7 @@ class SidebarSegmentTest extends TestCase
 
     private function segmentTitle(string $title): string
     {
-        return 'uppercase tracking-wider text-slate-400">'.$title.'</p>';
+        return 'uppercase tracking-wider text-slate-400">'.$title.'</span>';
     }
 
     /**

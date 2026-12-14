@@ -85,3 +85,10 @@ details[open] .sb-sub a {
 @media (prefers-reduced-motion: reduce) {
     .sb-sub a, .sb-item > svg { animation: none !important; transition: none !important; }
 }
+/* Segmen role: saat sidebar dilipat, judul disembunyikan tapi item dan garis pemisah tetap tampil */
+html.sidebar-collapsed .sidebar .sb-seg-head {
+    display: none;
+}
+html.sidebar-collapsed .sidebar .sb-seg-body {
+    display: block !important;
+}
