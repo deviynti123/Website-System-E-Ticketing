@@ -1,8 +1,6 @@
 <x-layouts.app title="Pengaturan Sistem">
     <div data-aos="fade-down" data-aos-once="true">
-        <p class="text-xs text-slate-400">Beranda <span class="mx-1">/</span> <span class="text-slate-600">Pengaturan Sistem</span></p>
-        <h1 class="mt-1 text-2xl font-bold text-slate-900">Pengaturan Sistem</h1>
-        <p class="text-sm text-slate-500">Atur profil, tampilan, notifikasi, dan keamanan akun Anda.</p>
+        <h1 class="text-2xl font-bold text-slate-900">Pengaturan Sistem</h1>
     </div>
 
     {{-- Dua kolom di layar lebar, satu kolom di layar sempit --}}
