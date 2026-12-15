@@ -23,7 +23,6 @@
     // Path ikon (gaya sama dengan Dashboard/Monitoring: stroke 2, 24x24)
     $icons = [
         'submit'   => 'M12 5v14M5 12h14',
-        'import'   => 'M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
         'list'     => 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
         'assign'   => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
         'analysis' => 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3M11 8v3l2 2',
@@ -47,14 +46,12 @@
         $item('Uji Penetrasi', 'list', 'list.pentest', [], 'list.pentest'),
         $item('Tanggap Insiden', 'list', 'list.incident', [], 'list.incident'),
     ]);
-    $importItem = $item('Impor Tiket Excel', 'import', 'ticket-import.index', [], 'ticket-import.*');
 
     $waiting = $me?->canAssignTeam() ? \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count() : 0;
 
-    // Segmen per role. Admin melihat segmen Admin (paling atas) lalu segmen role lain untuk pengecekan.
+    // Segmen per role. Admin melihat semua segmen role supaya bisa mengecek semuanya.
     $segments = array_values(array_filter([
-        $me?->hasRole(\App\Models\User::ROLE_ADMIN) ? ['title' => 'Admin', 'items' => [$listItem, $importItem]] : null,
-        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [$submitItem, $importItem, $listItem]] : null,
+        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [$submitItem]] : null,
         $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
             $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
         ]] : null,

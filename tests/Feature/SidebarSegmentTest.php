@@ -49,16 +49,9 @@ class SidebarSegmentTest extends TestCase
     }
 
     #[Test]
-    public function admin_melihat_semua_segmen_dengan_segmen_admin_paling_atas(): void
+    public function admin_melihat_semua_segmen_role(): void
     {
-        $user = User::factory()->admin()->create();
-        $this->assertSegments($user, ['Admin', 'Tim Piket', 'Ketua Piket', 'Pelaksana']);
-
-        $html = $this->actingAs($user)->get(route('dashboard'))->getContent();
-        $this->assertLessThan(
-            strpos($html, $this->segmentTitle('Tim Piket')),
-            strpos($html, $this->segmentTitle('Admin')),
-        );
+        $this->assertSegments(User::factory()->admin()->create(), ['Tim Piket', 'Ketua Piket', 'Pelaksana']);
     }
 
     #[Test]
