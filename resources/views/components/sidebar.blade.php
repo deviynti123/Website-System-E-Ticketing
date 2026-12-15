@@ -57,7 +57,6 @@
         $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [$submitItem, $importItem, $listItem]] : null,
         $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
             $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
-            $listItem,
         ]] : null,
         $me?->hasRole(\App\Models\User::ROLE_PELAKSANA, \App\Models\User::ROLE_ADMIN) ? ['title' => 'Pelaksana', 'items' => [
             $listItem,
