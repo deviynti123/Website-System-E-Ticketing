@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
 
     // Pengaturan sistem
     Route::get('/pengaturan', [SettingsController::class, 'show'])->name('settings');
+    Route::put('/pengaturan/profil', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::put('/pengaturan/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
 
     Route::get('/uji-penetrasi/tiket', [TicketListController::class, 'index'])

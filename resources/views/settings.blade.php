@@ -27,6 +27,32 @@
                     </div>
                 </dl>
             </div>
+
+            @if (session('profile_status'))
+                <div class="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{{ session('profile_status') }}</div>
+            @endif
+
+            @if ($errors->profile->any())
+                <div class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    @foreach ($errors->profile->all() as $e) <div>{{ $e }}</div> @endforeach
+                </div>
+            @endif
+
+            {{-- Ubah nama (nama dipakai untuk login) --}}
+            <form method="POST" action="{{ route('settings.profile') }}" class="mt-5 flex flex-wrap items-end gap-3">
+                @csrf
+                @method('PUT')
+
+                <div style="flex:1 1 16rem;">
+                    <label for="name" class="mb-1.5 block text-xs font-medium text-slate-600">Ubah nama</label>
+                    <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $user->name) }}" autocomplete="name"
+                           class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                </div>
+                <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700">
+                    Simpan Nama
+                </button>
+            </form>
+            <p class="mt-2 text-xs text-slate-400">Nama ini juga dipakai untuk login.</p>
         </section>
 
         {{-- Tampilan --}}
