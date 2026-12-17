@@ -8,25 +8,10 @@
         <div style="display:flex; flex-direction:column; gap:1.5rem; min-width:0;">
 
         {{-- Profil --}}
+        @php $editingName = $errors->profile->any(); @endphp
         <section data-aos="fade-up" data-aos-once="true" class="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 class="font-semibold text-slate-900">Profil Akun</h2>
             <p class="mt-1 text-sm text-slate-500">Informasi akun yang sedang masuk.</p>
-
-            <div class="mt-5 flex items-center gap-4">
-                <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-100 text-lg font-semibold text-blue-700">
-                    {{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}
-                </span>
-                <dl class="grid flex-1 gap-3 sm:grid-cols-2">
-                    <div>
-                        <dt class="text-[11px] uppercase text-slate-400">Nama</dt>
-                        <dd class="text-sm font-medium text-slate-800">{{ $user->name ?? '-' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-[11px] uppercase text-slate-400">Email</dt>
-                        <dd class="text-sm font-medium text-slate-800">{{ $user->email ?? '-' }}</dd>
-                    </div>
-                </dl>
-            </div>
 
             @if (session('profile_status'))
                 <div class="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{{ session('profile_status') }}</div>
@@ -38,21 +23,65 @@
                 </div>
             @endif
 
-            {{-- Ubah nama (nama dipakai untuk login) --}}
-            <form method="POST" action="{{ route('settings.profile') }}" class="mt-5 flex flex-wrap items-end gap-3">
-                @csrf
-                @method('PUT')
+            <div class="mt-5 flex items-center gap-4">
+                <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-100 text-lg font-semibold text-blue-700">
+                    {{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}
+                </span>
+                <dl class="grid flex-1 gap-3 sm:grid-cols-2">
+                    <div id="nameBox" style="min-width:0;">
+                        <dt class="text-[11px] uppercase text-slate-400">Nama</dt>
 
-                <div style="flex:1 1 16rem;">
-                    <label for="name" class="mb-1.5 block text-xs font-medium text-slate-600">Ubah nama</label>
-                    <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $user->name) }}" autocomplete="name"
-                           class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-                </div>
-                <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700">
-                    Simpan Nama
-                </button>
-            </form>
-            <p class="mt-2 text-xs text-slate-400">Nama ini juga dipakai untuk login.</p>
+                        {{-- Tampilan biasa: nama + tombol Edit --}}
+                        <dd id="nameView" class="flex items-center gap-2 text-sm font-medium text-slate-800" @if ($editingName) style="display:none" @endif>
+                            <span class="truncate">{{ $user->name ?? '-' }}</span>
+                            <button type="button" id="nameEdit" title="Edit nama" aria-label="Edit nama"
+                                    class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-blue-600">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            </button>
+                        </dd>
+
+                        {{-- Mode edit: kolom nama menggantikan teks; Enter menyimpan, Esc membatalkan --}}
+                        <form id="nameForm" method="POST" action="{{ route('settings.profile') }}" @unless ($editingName) style="display:none" @endunless>
+                            @csrf
+                            @method('PUT')
+                            <input id="name" name="name" type="text" maxlength="100" value="{{ old('name', $user->name) }}" autocomplete="name"
+                                   aria-label="Nama" class="w-full rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            <p class="mt-1 text-[11px] text-slate-400">Enter untuk menyimpan, Esc untuk batal. Nama ini juga dipakai untuk login.</p>
+                        </form>
+                    </div>
+                    <div>
+                        <dt class="text-[11px] uppercase text-slate-400">Email</dt>
+                        <dd class="text-sm font-medium text-slate-800">{{ $user->email ?? '-' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <script>
+                (() => {
+                    const view = document.getElementById('nameView');
+                    const form = document.getElementById('nameForm');
+                    const input = document.getElementById('name');
+                    const original = @json($user->name);
+
+                    const open = () => {
+                        view.style.display = 'none';
+                        form.style.display = '';
+                        input.focus();
+                        input.select();
+                    };
+                    const close = () => {
+                        input.value = original;
+                        form.style.display = 'none';
+                        view.style.display = '';
+                    };
+
+                    document.getElementById('nameEdit').addEventListener('click', open);
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') { e.preventDefault(); close(); }
+                    });
+                    @if ($editingName) input.focus(); @endif
+                })();
+            </script>
         </section>
 
         {{-- Tampilan --}}

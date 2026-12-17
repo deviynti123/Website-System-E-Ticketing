@@ -60,12 +60,13 @@ class SettingsProfileTest extends TestCase
     }
 
     #[Test]
-    public function halaman_pengaturan_menampilkan_form_ganti_nama(): void
+    public function halaman_pengaturan_menampilkan_tombol_edit_nama(): void
     {
         $this->actingAs(User::factory()->piket()->create())
             ->get(route('settings'))
             ->assertOk()
-            ->assertSee('Simpan Nama');
+            ->assertSee('id="nameEdit"', false)
+            ->assertSee('id="nameForm"', false);
     }
 
     #[Test]
