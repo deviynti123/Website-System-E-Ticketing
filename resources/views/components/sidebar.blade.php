@@ -49,13 +49,13 @@
 
     $waiting = $me?->canAssignTeam() ? \App\Models\Ticket::where('stage', \App\Models\Ticket::STAGE_SUBMITTED)->count() : 0;
 
-    // Segmen per role. Admin melihat semua segmen role supaya bisa mengecek semuanya.
+    // Segmen per role: tiap user hanya melihat segmen role-nya sendiri (admin tidak punya segmen).
     $segments = array_values(array_filter([
-        $me?->canSubmitTickets() ? ['title' => 'Tim Piket', 'items' => [$submitItem]] : null,
-        $me?->canAssignTeam() ? ['title' => 'Ketua Piket', 'items' => [
+        $me?->hasRole(\App\Models\User::ROLE_PIKET) ? ['title' => 'Tim Piket', 'items' => [$submitItem]] : null,
+        $me?->hasRole(\App\Models\User::ROLE_KETUA) ? ['title' => 'Ketua Piket', 'items' => [
             $item('Penugasan Tim', 'assign', 'team-assignment.index', [], 'team-assignment.*', null, $waiting),
         ]] : null,
-        $me?->hasRole(\App\Models\User::ROLE_PELAKSANA, \App\Models\User::ROLE_ADMIN) ? ['title' => 'Pelaksana', 'items' => [
+        $me?->hasRole(\App\Models\User::ROLE_PELAKSANA) ? ['title' => 'Pelaksana', 'items' => [
             $listItem,
             $item('Analisis Kerentanan', 'analysis', 'analysis.show', array_filter(['ticket' => $analysisCode]), 'analysis.*'),
             $item('Perbaikan & Verifikasi', 'fix', $remediationRoute, array_filter(['ticket' => $remediationCode]), 'remediation.*'),

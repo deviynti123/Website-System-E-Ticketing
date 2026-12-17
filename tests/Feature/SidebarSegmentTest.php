@@ -49,9 +49,9 @@ class SidebarSegmentTest extends TestCase
     }
 
     #[Test]
-    public function admin_melihat_semua_segmen_role(): void
+    public function admin_tidak_melihat_segmen_role(): void
     {
-        $this->assertSegments(User::factory()->admin()->create(), ['Tim Piket', 'Ketua Piket', 'Pelaksana']);
+        $this->assertSegments(User::factory()->admin()->create(), []);
     }
 
     #[Test]
