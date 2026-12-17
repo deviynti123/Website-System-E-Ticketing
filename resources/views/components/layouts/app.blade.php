@@ -157,21 +157,12 @@
                     </div>
                 </div>
 
-                               {{-- Account --}}
-                <div class="relative" data-dropdown>
-                    <button type="button" data-dropdown-toggle class="w-9 h-9 rounded-full bg-sky-600 text-white grid place-items-center" aria-label="Akun">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                    </button>
-                    <div data-dropdown-panel class="hidden absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-                        <div class="px-4 py-3">
-                            <p class="text-sm font-semibold text-slate-900">{{ auth()->user()->name ?? 'Pengguna' }}</p>
-                            <p class="truncate text-xs text-slate-500">{{ auth()->user()->email ?? '' }}</p>
-                            @if (auth()->user())
-                                <span class="mt-1.5 inline-block rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">{{ auth()->user()->roleLabel() }}</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
+                {{-- Akun: langsung ke Pengaturan Sistem --}}
+                <a href="{{ route('settings') }}"
+                   title="{{ auth()->user()?->name ?? 'Pengguna' }} ({{ auth()->user()?->roleLabel() }}) - Pengaturan"
+                   class="w-9 h-9 rounded-full bg-sky-600 text-white grid place-items-center" aria-label="Pengaturan akun">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                </a>
             </div>
         </header>
 
