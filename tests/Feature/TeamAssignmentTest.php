@@ -280,4 +280,21 @@ class TeamAssignmentTest extends TestCase
             ->assertSee('data-service="pentest"', false)
             ->assertSee('data-service="incident"', false);
     }
+
+    #[Test]
+    public function notifikasi_dibaca_tetap_tampil_tanpa_sorotan(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $ketua->notify(new TicketNeedsTeamAssignment($this->ticketWithoutTeam()));
+
+        $this->actingAs($ketua)->get(route('dashboard'))
+            ->assertSee('menunggu penugasan tim')
+            ->assertSee('data-unread', false);
+
+        $ketua->unreadNotifications->markAsRead();
+
+        $this->actingAs($ketua->fresh())->get(route('dashboard'))
+            ->assertSee('menunggu penugasan tim')
+            ->assertDontSee('data-unread', false);
+    }
 }

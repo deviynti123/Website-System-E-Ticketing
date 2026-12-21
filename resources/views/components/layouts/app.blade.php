@@ -127,6 +127,7 @@
                 {{-- Notifications --}}
                 @php
                     $unread = auth()->user()?->unreadNotifications ?? collect();
+                    $recent = auth()->user()?->notifications()->latest()->limit(10)->get() ?? collect();
                 @endphp
                 <div class="relative" data-dropdown>
                     <button type="button" data-dropdown-toggle class="relative w-9 h-9 grid place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors" aria-label="Notifikasi">
@@ -145,13 +146,20 @@
                             @endif
                         </div>
                         <div class="max-h-80 overflow-y-auto">
-                            @forelse ($unread->take(10) as $n)
-                                <a href="{{ route('notifications.open', $n->id) }}" class="block px-4 py-3 hover:bg-slate-50 border-b border-slate-50 last:border-0">
-                                    <p class="text-sm text-slate-700">{{ $n->data['message'] ?? 'Notifikasi baru' }}</p>
-                                    <p class="text-xs text-slate-400">{{ $n->created_at->diffForHumans() }}</p>
+                            {{-- Belum dibaca: tebal + disorot. Sudah dibaca: tetap tampil, tanpa sorotan. --}}
+                            @forelse ($recent as $n)
+                                @php $isUnread = $n->read_at === null; @endphp
+                                <a href="{{ route('notifications.open', $n->id) }}"
+                                   @if ($isUnread) data-unread @endif
+                                   class="flex items-start gap-2 px-4 py-3 border-b border-slate-50 last:border-0 {{ $isUnread ? 'bg-blue-50/60 hover:bg-blue-50' : 'hover:bg-slate-50' }}">
+                                    <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $isUnread ? 'bg-blue-600' : 'bg-transparent' }}"></span>
+                                    <span class="min-w-0">
+                                        <span class="block text-sm {{ $isUnread ? 'font-semibold text-slate-900' : 'font-normal text-slate-500' }}">{{ $n->data['message'] ?? 'Notifikasi baru' }}</span>
+                                        <span class="block text-xs {{ $isUnread ? 'text-slate-500' : 'text-slate-400' }}">{{ $n->created_at->diffForHumans() }}</span>
+                                    </span>
                                 </a>
                             @empty
-                                <p class="px-4 py-6 text-center text-sm text-slate-400">Belum ada notifikasi baru.</p>
+                                <p class="px-4 py-6 text-center text-sm text-slate-400">Belum ada notifikasi.</p>
                             @endforelse
                         </div>
                     </div>
