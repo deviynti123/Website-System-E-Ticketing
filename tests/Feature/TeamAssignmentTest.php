@@ -297,4 +297,19 @@ class TeamAssignmentTest extends TestCase
             ->assertSee('menunggu penugasan tim')
             ->assertDontSee('data-unread', false);
     }
+
+    #[Test]
+    public function form_penugasan_memakai_satu_dropdown_dengan_pilihan_pelaksana(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $andi = $this->user(User::ROLE_PELAKSANA, 'Andi');
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($ketua)
+            ->get(route('team-assignment.show', $ticket->code))
+            ->assertOk()
+            ->assertSee('id="memberPicker"', false)
+            ->assertSee('name="members[]" value="'.$andi->id.'"', false)
+            ->assertDontSee('Tambah anggota');
+    }
 }

@@ -56,7 +56,6 @@
 
             @php
                 $selected = collect(old('members', $ticket->members->pluck('id')->all()))->map(fn ($id) => (int) $id)->filter()->values()->all();
-                $rows = $selected === [] ? [null] : $selected;
             @endphp
 
             <div class="mt-5">
@@ -65,18 +64,27 @@
                 @if ($pelaksana->isEmpty())
                     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Belum ada akun pelaksana. Tambahkan akun dengan role pelaksana terlebih dahulu.</p>
                 @else
-                    <div id="memberList" class="space-y-2" data-total="{{ $pelaksana->count() }}">
-                        @foreach ($rows as $id)
-                            @include('assignment._member-row', ['pelaksana' => $pelaksana, 'selected' => $id])
-                        @endforeach
+                    {{-- Satu dropdown dengan centang: pilih beberapa pelaksana sekaligus --}}
+                    <div id="memberPicker" class="relative">
+                        <button type="button" id="memberToggle" aria-haspopup="true" aria-expanded="false"
+                                class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-3 pr-3 text-left text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            <span id="memberLabel" class="min-w-0 flex-1 truncate">Pilih anggota pelaksana</span>
+                            <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
+                        <div id="memberMenu" class="hidden absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                            @foreach ($pelaksana as $user)
+                                <label class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-slate-50">
+                                    <input type="checkbox" name="members[]" value="{{ $user->id }}" data-member-name="{{ $user->name }}"
+                                           class="h-4 w-4 rounded border-slate-300" @checked(in_array($user->id, $selected, true))>
+                                    <span class="min-w-0">
+                                        <span class="block font-medium text-slate-800">{{ $user->name }}</span>
+                                        <span class="block truncate text-xs text-slate-400">{{ $user->email }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
-                    <template id="memberRowTpl">
-                        @include('assignment._member-row', ['pelaksana' => $pelaksana, 'selected' => null])
-                    </template>
-                    <button type="button" id="addMember" class="btn-ghost mt-3" style="padding:.4rem .9rem; font-size:.8125rem;">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-                        Tambah anggota
-                    </button>
                 @endif
 
                 @error('members') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -97,40 +105,30 @@
 
     <script>
         (() => {
-            const list = document.getElementById('memberList');
-            if (!list) return;
-            const tpl = document.getElementById('memberRowTpl');
-            const add = document.getElementById('addMember');
-            const total = Number(list.dataset.total);
+            const picker = document.getElementById('memberPicker');
+            if (!picker) return;
 
-            // Satu akun hanya boleh dipilih sekali: pilihan di baris lain dimatikan, dan tombol tambah berhenti kalau akun habis
-            const sync = () => {
-                const selects = [...list.querySelectorAll('[data-member-select]')];
-                const taken = selects.map((s) => s.value).filter(Boolean);
-                selects.forEach((s) => s.querySelectorAll('option').forEach((o) => {
-                    o.disabled = o.value !== '' && taken.includes(o.value) && o.value !== s.value;
-                }));
-                add.disabled = selects.length >= total;
-                add.style.opacity = add.disabled ? '.5' : '';
+            const toggle = document.getElementById('memberToggle');
+            const menu = document.getElementById('memberMenu');
+            const label = document.getElementById('memberLabel');
+            const boxes = [...menu.querySelectorAll('input[type=checkbox]')];
+
+            const refresh = () => {
+                const names = boxes.filter((b) => b.checked).map((b) => b.dataset.memberName);
+                label.textContent = names.length ? names.join(', ') : 'Pilih anggota pelaksana';
+                label.style.color = names.length ? '' : '#94a3b8';
+            };
+            const setOpen = (open) => {
+                menu.classList.toggle('hidden', !open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             };
 
-            add.addEventListener('click', () => {
-                list.appendChild(tpl.content.cloneNode(true));
-                sync();
-                list.lastElementChild.querySelector('select').focus();
-            });
+            toggle.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
+            boxes.forEach((b) => b.addEventListener('change', refresh));
+            document.addEventListener('click', (e) => { if (!picker.contains(e.target)) setOpen(false); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 
-            list.addEventListener('change', sync);
-            list.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-member-remove]');
-                if (!btn) return;
-                const rows = list.querySelectorAll('[data-member-row]');
-                if (rows.length > 1) btn.closest('[data-member-row]').remove();
-                else rows[0].querySelector('select').value = '';
-                sync();
-            });
-
-            sync();
+            refresh();
         })();
     </script>
 </x-layouts.app>
