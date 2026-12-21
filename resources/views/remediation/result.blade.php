@@ -29,7 +29,7 @@
         @unless ($isIncident)
             @if ($progress['passed'])
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                    Semua temuan sudah selesai. Simpan hasil verifikasi, tiket akan ditutup otomatis.
+                    Semua temuan sudah selesai. Tiket akan ditutup otomatis.
                 </div>
             @else
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
@@ -164,8 +164,8 @@
                 <a href="{{ route('analysis.show', $ticketId) }}" class="btn-ghost">Batal</a>
 
                 <div class="flex flex-wrap items-center gap-3" style="margin-left:auto;">
+                    <span id="verify-save" class="text-xs text-slate-400" aria-live="polite"></span>
                     <span id="verify-hint" class="text-xs text-slate-500"></span>
-                    <button type="submit" name="action" value="save" class="btn-ghost" @disabled(! $canVerify)>Simpan</button>
                     @if ($canOverrideClose)
                         <button type="submit" id="btn-close-ticket" name="action" value="close" class="btn-cta" disabled data-label="Tutup manual" title="Menutup tiket sekarang, walau masih ada temuan yang belum close" style="padding:.6rem 1.2rem;">
                             <span id="btn-close-label">Tutup manual</span>
@@ -211,7 +211,7 @@
             function refreshClose() {
                 const inputs = statusInputs();
                 const notClose = inputs.filter((i) => i.value !== 'close').length;
-                hint.textContent = !canVerify ? '' : (notClose === 0 ? 'Semua temuan sudah close. Simpan untuk menutup tiket.' : notClose + ' temuan belum close.');
+                hint.textContent = !canVerify ? '' : (notClose === 0 ? 'Semua temuan sudah close.' : notClose + ' temuan belum close.');
                 if (!closeBtn) return;
                 closeBtn.disabled = !canVerify;
                 if (!canVerify) disarm();
@@ -225,8 +225,49 @@
             });
             refreshClose();
 
+            // Simpan otomatis: setiap status berubah, form dikirim di latar belakang (tanpa tombol Simpan)
+            const form = document.querySelector('form[action="{{ route('remediation.verify', $ticketId) }}"]');
+            const saveNote = document.getElementById('verify-save');
+            let saveTimer = null;
+            let saving = false;
+            let again = false;
+
+            async function autoSave() {
+                if (saving) { again = true; return; }
+                saving = true;
+                saveNote.textContent = 'Menyimpan...';
+                saveNote.style.color = '';
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || 'Gagal menyimpan. Coba lagi.');
+
+                    if (data.closed) {
+                        saveNote.textContent = data.message;
+                        setTimeout(() => window.location.reload(), 900);
+                        return;
+                    }
+                    saveNote.textContent = 'Tersimpan otomatis';
+                } catch (err) {
+                    saveNote.textContent = err.message;
+                    saveNote.style.color = '#dc2626';
+                } finally {
+                    saving = false;
+                    if (again) { again = false; autoSave(); }
+                }
+            }
+
             document.addEventListener('change', (e) => {
                 refreshClose();
+                if (canVerify && form && e.target.matches && e.target.matches('input[name^="item_status["], input[name^="status["]')) {
+                    clearTimeout(saveTimer);
+                    saveNote.textContent = 'Menyimpan...';
+                    saveTimer = setTimeout(autoSave, 400);
+                }
                 const select = e.target.closest && e.target.closest('[data-item-select]');
                 if (!select) return;
 

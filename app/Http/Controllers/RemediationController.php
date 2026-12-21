@@ -121,6 +121,10 @@ class RemediationController extends Controller
                 $close,
             );
         } catch (DomainException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
@@ -129,6 +133,14 @@ class RemediationController extends Controller
             $close => 'Tiket ditutup secara manual.',
             default => 'Semua temuan sudah close, tiket ditutup otomatis.',
         };
+
+        // Simpan otomatis dari halaman (fetch): jawab JSON, halaman dimuat ulang hanya kalau tiket sudah ditutup
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'closed' => $result->stage === Ticket::STAGE_CLOSED,
+            ]);
+        }
 
         return redirect()->route('remediation.result', $model->code)->with('status', $message);
     }

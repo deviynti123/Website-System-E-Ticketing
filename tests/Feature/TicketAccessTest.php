@@ -169,4 +169,37 @@ class TicketAccessTest extends TestCase
         $response->assertSee($mine->code);
         $response->assertDontSee($other->code);
     }
+
+    #[Test]
+    public function simpan_otomatis_menjawab_json_dan_menutup_tiket_saat_semua_close(): void
+    {
+        $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);
+        $member = $this->pelaksanaOn($ticket);
+        $code = $this->firstCategoryCode();
+
+        $this->actingAs($member)
+            ->putJson(route('remediation.verify', $ticket->code), ['status' => [$code => 'partially_open']])
+            ->assertOk()
+            ->assertJson(['closed' => false]);
+
+        $this->assertSame(Ticket::STAGE_VERIFICATION, $ticket->refresh()->stage);
+
+        $this->actingAs($member)
+            ->putJson(route('remediation.verify', $ticket->code), ['status' => [$code => 'close']])
+            ->assertOk()
+            ->assertJson(['closed' => true]);
+
+        $this->assertSame(Ticket::STAGE_CLOSED, $ticket->refresh()->stage);
+    }
+
+    #[Test]
+    public function simpan_otomatis_ditolak_untuk_pelaksana_yang_tidak_ditugaskan(): void
+    {
+        $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);
+        $outsider = User::factory()->pelaksana()->create();
+
+        $this->actingAs($outsider)
+            ->putJson(route('remediation.verify', $ticket->code), ['status' => [$this->firstCategoryCode() => 'close']])
+            ->assertForbidden();
+    }
 }
