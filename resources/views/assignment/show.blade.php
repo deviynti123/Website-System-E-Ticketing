@@ -59,14 +59,12 @@
             @endphp
 
             <div class="mt-5">
-                <label class="mb-1.5 block text-xs font-medium text-slate-600">Anggota Tim (Pelaksana) <span class="text-red-500">*</span></label>
-
                 @if ($pelaksana->isEmpty())
                     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Belum ada akun pelaksana. Tambahkan akun dengan role pelaksana terlebih dahulu.</p>
                 @else
                     {{-- Satu dropdown dengan centang: pilih beberapa pelaksana sekaligus --}}
                     <div id="memberPicker" style="position:relative;">
-                        <button type="button" id="memberToggle" aria-haspopup="true" aria-expanded="false"
+                        <button type="button" id="memberToggle" aria-label="Anggota tim (pelaksana)" aria-haspopup="true" aria-expanded="false"
                                 class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-3 pr-3 text-left text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             <span id="memberLabel" class="min-w-0 flex-1 truncate">Pilih anggota pelaksana</span>
                             <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
