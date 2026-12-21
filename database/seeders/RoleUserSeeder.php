@@ -15,8 +15,13 @@ class RoleUserSeeder extends Seeder
         $accounts = [
             ['Tim Piket', 'piket@csirt.test', User::ROLE_PIKET],
             ['Ketua Piket', 'ketua@csirt.test', User::ROLE_KETUA],
-            ['Tim Pelaksana', 'pelaksana@csirt.test', User::ROLE_PELAKSANA],
+            ['Budi Santoso', 'pelaksana@csirt.test', User::ROLE_PELAKSANA],
+            ['Siti Rahayu', 'siti.rahayu@csirt.test', User::ROLE_PELAKSANA],
+            ['Andi Pratama', 'andi.pratama@csirt.test', User::ROLE_PELAKSANA],
         ];
+
+        // Nama lama akun contoh pelaksana diganti jadi nama orang samaran
+        User::where('email', 'pelaksana@csirt.test')->where('name', 'Tim Pelaksana')->update(['name' => 'Budi Santoso']);
 
         foreach ($accounts as [$name, $email, $role]) {
             User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password', 'role' => $role]);

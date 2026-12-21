@@ -74,10 +74,13 @@
                         <div id="memberMenu" class="hidden rounded-lg border border-slate-200 bg-white shadow-lg"
                              style="position:absolute; top:100%; left:0; right:0; z-index:30; margin-top:.25rem; max-height:16rem; overflow-y:auto; padding:.25rem;">
                             @foreach ($pelaksana as $user)
-                                <label title="{{ $user->email }}" class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-800 hover:bg-slate-50">
+                                {{-- Tanpa kotak centang: baris yang dipilih disorot; kotaknya disembunyikan tapi tetap ikut terkirim --}}
+                                <label title="{{ $user->email }}" data-member-row
+                                       class="flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-slate-800 hover:bg-slate-50">
                                     <input type="checkbox" name="members[]" value="{{ $user->id }}" data-member-name="{{ $user->name }}"
-                                           class="h-4 w-4 rounded border-slate-300" @checked(in_array($user->id, $selected, true))>
+                                           style="position:absolute; opacity:0; pointer-events:none;" @checked(in_array($user->id, $selected, true))>
                                     <span>{{ $user->name }}</span>
+                                    <svg data-member-tick class="h-4 w-4 shrink-0 text-blue-600" style="visibility:hidden;" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
                                 </label>
                             @endforeach
                         </div>
@@ -114,6 +117,15 @@
                 const names = boxes.filter((b) => b.checked).map((b) => b.dataset.memberName);
                 label.textContent = names.length ? names.join(', ') : 'Pilih anggota pelaksana';
                 label.style.color = names.length ? '' : '#94a3b8';
+
+                // Baris yang dipilih disorot dan diberi tanda centang kecil di kanan
+                boxes.forEach((b) => {
+                    const row = b.closest('[data-member-row]');
+                    row.classList.toggle('bg-blue-50', b.checked);
+                    row.classList.toggle('text-blue-700', b.checked);
+                    row.classList.toggle('font-medium', b.checked);
+                    row.querySelector('[data-member-tick]').style.visibility = b.checked ? 'visible' : 'hidden';
+                });
             };
             const setOpen = (open) => {
                 menu.classList.toggle('hidden', !open);
