@@ -260,4 +260,24 @@ class TeamAssignmentTest extends TestCase
             ->get(route('ticket-import.index'))
             ->assertForbidden();
     }
+
+    #[Test]
+    public function daftar_penugasan_punya_filter_layanan(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $this->ticketWithoutTeam();
+        app(TicketWorkflow::class)->submit([
+            'institution_name' => 'Dinas Insiden',
+            'pic_name' => 'Sari',
+            'pic_email' => 'sari@contoh.id',
+            'pic_phone' => '0813',
+        ], [], Ticket::SERVICE_INCIDENT);
+
+        $this->actingAs($ketua)
+            ->get(route('team-assignment.index'))
+            ->assertOk()
+            ->assertSee('data-filter-toggle', false)
+            ->assertSee('data-service="pentest"', false)
+            ->assertSee('data-service="incident"', false);
+    }
 }
