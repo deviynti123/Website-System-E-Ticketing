@@ -65,22 +65,21 @@
                     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Belum ada akun pelaksana. Tambahkan akun dengan role pelaksana terlebih dahulu.</p>
                 @else
                     {{-- Satu dropdown dengan centang: pilih beberapa pelaksana sekaligus --}}
-                    <div id="memberPicker" class="relative">
+                    <div id="memberPicker" style="position:relative;">
                         <button type="button" id="memberToggle" aria-haspopup="true" aria-expanded="false"
                                 class="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-3 pr-3 text-left text-sm text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             <span id="memberLabel" class="min-w-0 flex-1 truncate">Pilih anggota pelaksana</span>
                             <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
 
-                        <div id="memberMenu" class="hidden absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                        {{-- Posisi dipasang inline supaya tidak bergantung pada build Tailwind --}}
+                        <div id="memberMenu" class="hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+                             style="position:absolute; top:100%; left:0; right:0; z-index:30; margin-top:.25rem; max-height:16rem; overflow-y:auto; padding:.25rem;">
                             @foreach ($pelaksana as $user)
-                                <label class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-slate-50">
+                                <label title="{{ $user->email }}" class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-800 hover:bg-slate-50">
                                     <input type="checkbox" name="members[]" value="{{ $user->id }}" data-member-name="{{ $user->name }}"
                                            class="h-4 w-4 rounded border-slate-300" @checked(in_array($user->id, $selected, true))>
-                                    <span class="min-w-0">
-                                        <span class="block font-medium text-slate-800">{{ $user->name }}</span>
-                                        <span class="block truncate text-xs text-slate-400">{{ $user->email }}</span>
-                                    </span>
+                                    <span>{{ $user->name }}</span>
                                 </label>
                             @endforeach
                         </div>
