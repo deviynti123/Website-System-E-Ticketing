@@ -4,7 +4,7 @@ namespace App\Repositories;
 
 interface TicketRepository
 {
-    public function all(?string $status = null): array;
+    public function all(?string $status = null, bool $onlyMine = false): array;
 
     public function find(string $id): ?array;
 

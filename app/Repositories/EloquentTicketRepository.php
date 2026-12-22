@@ -13,9 +13,9 @@ class EloquentTicketRepository implements TicketRepository
     /** Batas baris di tabel dashboard (pagination menyusul). */
     private const LIST_LIMIT = 50;
 
-    public function all(?string $status = null): array
+    public function all(?string $status = null, bool $onlyMine = false): array
     {
-        $query = $this->visible()->with(['members', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
+        $query = $this->visible($onlyMine)->with(['members', 'findings.items'])->latest('updated_at')->limit(self::LIST_LIMIT);
 
         if ($status && ($stages = Ticket::stagesForStatus($status))) {
             $query->whereIn('stage', $stages);
@@ -26,7 +26,7 @@ class EloquentTicketRepository implements TicketRepository
 
     public function find(string $id): ?array
     {
-        $ticket = $this->visible()->with(['members', 'findings.items'])->byCode($id)->first();
+        $ticket = $this->visible(true)->with(['members', 'findings.items'])->byCode($id)->first();
 
         return $ticket ? $this->toArray($ticket) : null;
     }
@@ -54,7 +54,7 @@ class EloquentTicketRepository implements TicketRepository
         $names = config('owasp');
 
         return TicketFinding::query()
-            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST)->visibleTo(auth()->user()))
+            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST))
             ->selectRaw('owasp_code, SUM(`count`) as total')
             ->groupBy('owasp_code')
             ->orderByDesc('total')
@@ -119,12 +119,15 @@ class EloquentTicketRepository implements TicketRepository
             ->all();
     }
 
-    /** Tiket yang boleh dilihat pengguna yang sedang login (pelaksana hanya tiket timnya). */
-    private function visible(): Builder
+    /**
+     * Dashboard (angka, grafik, daftar) sama untuk semua role, jadi pelaksana juga melihat semua tiket.
+     * Daftar tiket dan detail memakai $onlyMine = true: pelaksana hanya melihat tiket timnya.
+     */
+    private function visible(bool $onlyMine = false): Builder
     {
         $user = auth()->user();
 
-        return $user ? Ticket::query()->visibleTo($user) : Ticket::query();
+        return $user && $onlyMine ? Ticket::query()->visibleTo($user) : Ticket::query();
     }
 
     /** Bentuk array yang sama dengan DummyTicketRepository, jadi view lama tetap jalan. */

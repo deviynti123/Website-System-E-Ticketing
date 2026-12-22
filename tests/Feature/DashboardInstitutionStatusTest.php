@@ -82,7 +82,7 @@ class DashboardInstitutionStatusTest extends TestCase
     }
 
     #[Test]
-    public function pelaksana_hanya_melihat_tiket_timnya_di_infografis(): void
+    public function pelaksana_melihat_semua_tiket_di_infografis_seperti_role_lain(): void
     {
         $pelaksana = User::factory()->pelaksana()->create();
         $mine = $this->ticket('Dinas A', Ticket::STAGE_ANALYSIS);
@@ -92,9 +92,8 @@ class DashboardInstitutionStatusTest extends TestCase
 
         $rows = $this->rowsFor($pelaksana);
 
-        $this->assertSame(['Dinas A'], array_keys($rows));
-        $this->assertSame(1, $rows['Dinas A']['total']);
-        $this->assertSame(1, $rows['Dinas A']['ongoing']);
+        $this->assertEqualsCanonicalizing(['Dinas A', 'Dinas B'], array_keys($rows));
+        $this->assertSame(2, $rows['Dinas A']['total']);
     }
 
     #[Test]
