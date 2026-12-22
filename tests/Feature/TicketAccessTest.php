@@ -117,6 +117,21 @@ class TicketAccessTest extends TestCase
     }
 
     #[Test]
+    public function tiket_yang_melewati_deadline_ditutup_otomatis_oleh_perintah_terjadwal(): void
+    {
+        $lewat = $this->ticketAtStage(Ticket::STAGE_VERIFICATION);
+        $lewat->update(['end_date' => now()->subDay()->toDateString()]);
+        $masihAdaWaktu = $this->ticketAtStage(Ticket::STAGE_VERIFICATION);
+        $masihAdaWaktu->update(['end_date' => now()->addDay()->toDateString()]);
+
+        $this->artisan('tickets:close-expired')->assertSuccessful();
+
+        $this->assertSame(Ticket::STAGE_CLOSED, $lewat->refresh()->stage);
+        $this->assertTrue($lewat->activities()->where('action', 'closed')->exists());
+        $this->assertSame(Ticket::STAGE_VERIFICATION, $masihAdaWaktu->refresh()->stage);
+    }
+
+    #[Test]
     public function tiket_tetap_terbuka_selama_masih_ada_temuan_open(): void
     {
         $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);

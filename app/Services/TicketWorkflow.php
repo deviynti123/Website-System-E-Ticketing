@@ -406,6 +406,20 @@ class TicketWorkflow
         });
     }
 
+    /** Menutup otomatis tiket yang melewati deadline (tanggal selesai) tanpa semua temuan close. */
+    public function closeExpired(Ticket $ticket): Ticket
+    {
+        return DB::transaction(function () use ($ticket) {
+            $ticket = $this->lock($ticket);
+            $this->assertStage($ticket, [Ticket::STAGE_VERIFICATION], 'Penutupan otomatis karena deadline');
+
+            $ticket->update(['stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()]);
+            $this->log($ticket, 'closed', null, ['reason' => 'deadline_expired']);
+
+            return $ticket;
+        });
+    }
+
     /** Membuka kembali tiket yang sudah ditutup (misalnya hasil verifikasi perlu dikoreksi). */
     public function reopen(Ticket $ticket, ?User $by = null): Ticket
     {
