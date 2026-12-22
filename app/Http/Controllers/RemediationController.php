@@ -151,6 +151,20 @@ class RemediationController extends Controller
         return $ticket->load(['documents', 'remediationReports.submitter', 'activities.user']);
     }
 
+    /** Dipanggil timer di halaman saat waktu habis; tiket hanya ditutup kalau batas waktunya memang sudah lewat. */
+    public function expire(TicketWorkflow $workflow, string $ticket)
+    {
+        $model = $this->findModel($ticket);
+
+        if (! $model->autoCloseAt()?->isPast()) {
+            return response()->json(['closed' => false]);
+        }
+
+        $workflow->closeExpired($model);
+
+        return response()->json(['closed' => true]);
+    }
+
     public function reopen(Request $request, TicketWorkflow $workflow, string $ticket)
     {
         $model = $this->findModel($ticket);

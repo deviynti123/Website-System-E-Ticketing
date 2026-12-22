@@ -34,10 +34,10 @@
             @else
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                     <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Tiket ditutup otomatis setelah semua temuan berstatus close.
-                    @if ($ticketModel->end_date && $stage !== 'closed')
+                    @if ($autoCloseAt = $ticketModel->autoCloseAt())
                         <div style="margin-top:.5rem;">
-                            Sisa waktu sampai deadline:
-                            <b id="deadlineTimer" data-deadline="{{ $ticketModel->end_date->copy()->endOfDay()->toIso8601String() }}">--</b>
+                            Tiket ditutup otomatis dalam:
+                            <b id="deadlineTimer" data-deadline="{{ $autoCloseAt->toIso8601String() }}" data-expire-url="{{ route('remediation.expire', $ticketModel->code) }}">--</b>
                         </div>
                     @endif
                 </div>
@@ -293,7 +293,14 @@
         const pad = (n) => String(n).padStart(2, '0');
         const tick = () => {
             const left = target - Date.now();
-            if (left <= 0) { el.textContent = 'Waktu habis'; el.style.color = '#b91c1c'; return; }
+            if (left <= 0) {
+                el.textContent = 'Menutup tiket...';
+                fetch(el.dataset.expireUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                }).then((r) => r.json()).then(() => window.location.reload()).catch(() => { el.textContent = 'Waktu habis'; });
+                return;
+            }
             const d = Math.floor(left / 86400000);
             const h = Math.floor(left % 86400000 / 3600000);
             const m = Math.floor(left % 3600000 / 60000);

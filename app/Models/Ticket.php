@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -111,6 +112,27 @@ class Ticket extends Model
     public function findings(): HasMany
     {
         return $this->hasMany(TicketFinding::class);
+    }
+
+    /**
+     * Waktu tiket tahap verifikasi ditutup otomatis: N menit setelah dokumen perbaikan terakhir
+     * (config tickets.auto_close_minutes), atau akhir hari deadline kalau config kosong.
+     */
+    public function autoCloseAt(): ?Carbon
+    {
+        if ($this->stage !== self::STAGE_VERIFICATION) {
+            return null;
+        }
+
+        $minutes = config('tickets.auto_close_minutes');
+
+        if ($minutes !== null) {
+            $last = $this->remediationReports()->max('created_at');
+
+            return $last ? Carbon::parse($last)->addMinutes($minutes) : null;
+        }
+
+        return $this->end_date?->copy()->endOfDay();
     }
 
     public function remediationReports(): HasMany

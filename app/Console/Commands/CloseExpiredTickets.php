@@ -16,24 +16,14 @@ class CloseExpiredTickets extends Command
     {
         $closed = 0;
 
-        $minutes = config('tickets.auto_close_minutes');
-
-        $query = Ticket::query()->where('stage', Ticket::STAGE_VERIFICATION);
-
-        if ($minutes !== null) {
-            $query->whereHas('remediationReports', function ($reports) use ($minutes): void {
-                $reports->where('created_at', '<=', now()->subMinutes($minutes));
-            })->whereDoesntHave('remediationReports', function ($reports) use ($minutes): void {
-                $reports->where('created_at', '>', now()->subMinutes($minutes));
+        Ticket::query()
+            ->where('stage', Ticket::STAGE_VERIFICATION)
+            ->each(function (Ticket $ticket) use ($workflow, &$closed): void {
+                if ($ticket->autoCloseAt()?->isPast()) {
+                    $workflow->closeExpired($ticket);
+                    $closed++;
+                }
             });
-        } else {
-            $query->whereNotNull('end_date')->whereDate('end_date', '<', now()->toDateString());
-        }
-
-        $query->each(function (Ticket $ticket) use ($workflow, &$closed): void {
-            $workflow->closeExpired($ticket);
-            $closed++;
-        });
 
         $this->info("{$closed} tiket ditutup otomatis karena melewati deadline.");
 
