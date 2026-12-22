@@ -34,6 +34,12 @@
             @else
                 <div style="margin-top:1.5rem;" data-aos="fade-up" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                     <b>{{ $progress['unresolved'] }}</b> kategori masih punya temuan yang belum selesai. Tiket ditutup otomatis setelah semua temuan berstatus close.
+                    @if ($ticketModel->end_date && $stage !== 'closed')
+                        <div style="margin-top:.5rem;">
+                            Sisa waktu sampai deadline:
+                            <b id="deadlineTimer" data-deadline="{{ $ticketModel->end_date->copy()->endOfDay()->toIso8601String() }}">--</b>
+                        </div>
+                    @endif
                 </div>
             @endif
         @endunless
@@ -278,4 +284,24 @@
         })();
     </script>
     @endpush
+
+<script>
+    (function () {
+        const el = document.getElementById('deadlineTimer');
+        if (!el) { return; }
+        const target = new Date(el.dataset.deadline).getTime();
+        const pad = (n) => String(n).padStart(2, '0');
+        const tick = () => {
+            const left = target - Date.now();
+            if (left <= 0) { el.textContent = 'Waktu habis'; el.style.color = '#b91c1c'; return; }
+            const d = Math.floor(left / 86400000);
+            const h = Math.floor(left % 86400000 / 3600000);
+            const m = Math.floor(left % 3600000 / 60000);
+            const sec = Math.floor(left % 60000 / 1000);
+            el.textContent = (d ? d + ' hari ' : '') + pad(h) + ':' + pad(m) + ':' + pad(sec);
+            setTimeout(tick, 1000);
+        };
+        tick();
+    })();
+</script>
 </x-layouts.app>
