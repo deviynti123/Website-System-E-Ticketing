@@ -16,7 +16,6 @@
     $myTicketCode = fn (array $stages) => $me?->hasRole(\App\Models\User::ROLE_PELAKSANA)
         ? $me->assignedTickets()->whereIn('stage', $stages)->orderBy('tickets.created_at')->value('tickets.code')
         : null;
-    $analysisCode = $myTicketCode([\App\Models\Ticket::STAGE_ASSIGNED, \App\Models\Ticket::STAGE_ANALYSIS]);
     $remediationCode = $myTicketCode([\App\Models\Ticket::STAGE_REMEDIATION, \App\Models\Ticket::STAGE_VERIFICATION]);
     $remediationRoute = ($me && $remediationCode && \App\Models\Ticket::byCode($remediationCode)->value('stage') === \App\Models\Ticket::STAGE_VERIFICATION) ? 'remediation.result' : 'remediation.show';
 
@@ -57,7 +56,6 @@
         ]] : null,
         $me?->hasRole(\App\Models\User::ROLE_PELAKSANA) ? ['title' => 'Pelaksana', 'items' => [
             $listItem,
-            $item('Analisis Kerentanan', 'analysis', 'analysis.show', array_filter(['ticket' => $analysisCode]), 'analysis.*'),
             $item('Perbaikan & Verifikasi', 'fix', $remediationRoute, array_filter(['ticket' => $remediationCode]), 'remediation.*'),
         ]] : null,
     ]));
