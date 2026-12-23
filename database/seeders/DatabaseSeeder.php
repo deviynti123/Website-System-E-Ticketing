@@ -21,17 +21,12 @@ class DatabaseSeeder extends Seeder
     {
         User::create(['name' => 'Admin CSIRT', 'email' => 'admin@csirt.test', 'password' => 'password', 'role' => User::ROLE_ADMIN]);
 
-        // Akun piket, ketua, dan satu pelaksana contoh
+        // Akun piket, ketua, dan delapan pelaksana contoh
         $this->call(RoleUserSeeder::class);
 
         $analyst = [];
-        foreach (['Jane Doe', 'James Smith', 'John Wayne', 'Olivia Smith', 'Richard Roe'] as $name) {
-            $analyst[$name] = User::create([
-                'name' => $name,
-                'email' => strtolower(str_replace(' ', '.', $name)).'@csirt.test',
-                'password' => 'password',
-                'role' => User::ROLE_PELAKSANA,
-            ]);
+        foreach (['Budi Santoso', 'Siti Rahayu', 'Andi Pratama', 'Dewi Lestari', 'Rizal Hakim'] as $name) {
+            $analyst[$name] = User::where('name', $name)->firstOrFail();
         }
 
         $instansi = User::create([
@@ -46,31 +41,31 @@ class DatabaseSeeder extends Seeder
             'stage' => Ticket::STAGE_SUBMITTED,
         ], [], '-10 minutes');
 
-        $this->ticket($instansi, [$analyst['James Smith']], [
+        $this->ticket($instansi, [$analyst['Siti Rahayu']], [
             'service_type' => 'incident', 'incident_type' => 'ransomware',
             'institution_name' => 'Bappeda Kota Bandung', 'target' => 'Sistem Informasi Perencanaan Daerah',
             'stage' => Ticket::STAGE_ANALYSIS,
         ], ['A01' => [2, 'open'], 'A03' => [1, 'open']], '-25 minutes');
 
-        $this->ticket($instansi, [$analyst['Jane Doe']], [
+        $this->ticket($instansi, [$analyst['Budi Santoso']], [
             'service_type' => 'pentest', 'institution_name' => 'Dinas Kesehatan Prov. Jabar',
             'target' => 'Database Rekam Medis Terintegrasi',
             'stage' => Ticket::STAGE_ASSIGNED,
         ], [], '-1 hour');
 
-        $this->ticket($instansi, [$analyst['John Wayne']], [
+        $this->ticket($instansi, [$analyst['Andi Pratama']], [
             'service_type' => 'incident', 'incident_type' => 'defacement',
             'institution_name' => 'RSUD Al-Ihsan Daerah', 'target' => 'Server Antrean & Layanan Pasien Online',
             'stage' => Ticket::STAGE_REMEDIATION,
         ], ['A02' => [1, 'open'], 'A05' => [2, 'partially_open'], 'A07' => [1, 'open']], '-2 hours');
 
-        $this->ticket($instansi, [$analyst['Olivia Smith']], [
+        $this->ticket($instansi, [$analyst['Dewi Lestari']], [
             'service_type' => 'pentest', 'institution_name' => 'Bapenda (Pendapatan Daerah)',
             'target' => 'E-Samsat & Gateway Retribusi Pajak',
             'stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()->subHours(3),
         ], ['A01' => [1, 'close'], 'A03' => [2, 'close'], 'A05' => [1, 'close']], '-3 hours', remediation: true);
 
-        $this->ticket($instansi, [$analyst['Richard Roe']], [
+        $this->ticket($instansi, [$analyst['Rizal Hakim']], [
             'service_type' => 'incident', 'incident_type' => 'ransomware',
             'institution_name' => 'Dinas Pendidikan Kab. Bogor', 'target' => 'Aplikasi PPDB Online Sekolah Negeri',
             'stage' => Ticket::STAGE_CLOSED, 'closed_at' => now()->subHours(4),

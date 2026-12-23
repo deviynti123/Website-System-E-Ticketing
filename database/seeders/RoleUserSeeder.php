@@ -18,6 +18,11 @@ class RoleUserSeeder extends Seeder
             ['Budi Santoso', 'pelaksana@csirt.test', User::ROLE_PELAKSANA],
             ['Siti Rahayu', 'siti.rahayu@csirt.test', User::ROLE_PELAKSANA],
             ['Andi Pratama', 'andi.pratama@csirt.test', User::ROLE_PELAKSANA],
+            ['Dewi Lestari', 'dewi.lestari@csirt.test', User::ROLE_PELAKSANA],
+            ['Rizal Hakim', 'rizal.hakim@csirt.test', User::ROLE_PELAKSANA],
+            ['Maya Anggraini', 'maya.anggraini@csirt.test', User::ROLE_PELAKSANA],
+            ['Fajar Nugroho', 'fajar.nugroho@csirt.test', User::ROLE_PELAKSANA],
+            ['Putri Ayu', 'putri.ayu@csirt.test', User::ROLE_PELAKSANA],
         ];
 
         // Nama lama akun contoh pelaksana diganti jadi nama orang samaran
