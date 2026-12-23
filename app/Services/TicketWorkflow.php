@@ -103,7 +103,7 @@ class TicketWorkflow
      * nama anggota (dipakai dashboard dan PDF). Hanya anggota yang baru ditambahkan yang
      * mendapat notifikasi; anggota yang dikeluarkan tidak. Setiap perubahan tim dicatat di riwayat.
      *
-     * @param  array{member_ids:array<int,int|string>,start_date:string,end_date:string}  $data
+     * @param  array{member_ids?:array<int,int|string>,extra_names?:array<int,string>,start_date:string,end_date:string}  $data
      */
     public function assignTeam(Ticket $ticket, array $data, ?User $by = null): Ticket
     {
@@ -114,13 +114,20 @@ class TicketWorkflow
         $ids = collect($data['member_ids'] ?? [])->map(fn ($id) => (int) $id)->unique()->values();
         $members = User::whereIn('id', $ids)->where('role', User::ROLE_PELAKSANA)->orderBy('name')->get();
 
-        if ($members->isEmpty() || $members->count() !== $ids->count()) {
-            throw new DomainException('Pilih minimal satu anggota tim dari akun pelaksana.');
+        // Nama "Lainnya": ditulis bebas, hanya sebagai label tim (tidak punya akun dan tidak diberi notifikasi)
+        $extraNames = collect($data['extra_names'] ?? [])
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($members->count() !== $ids->count() || ($members->isEmpty() && $extraNames->isEmpty())) {
+            throw new DomainException('Pilih minimal satu anggota tim dari akun pelaksana, atau tulis nama di kolom Lainnya.');
         }
 
         $added = collect();
 
-        $ticket = DB::transaction(function () use ($ticket, $data, $by, $members, &$added) {
+        $ticket = DB::transaction(function () use ($ticket, $data, $by, $members, $extraNames, &$added) {
             $ticket = $this->lock($ticket);
             $this->assertStage($ticket, [
                 Ticket::STAGE_SUBMITTED, Ticket::STAGE_ASSIGNED, Ticket::STAGE_ANALYSIS,
@@ -136,8 +143,9 @@ class TicketWorkflow
             $removed = User::whereIn('id', $changes['detached'])->orderBy('name')->pluck('name')->all();
 
             $ticket->update([
-                'team' => mb_strimwidth($members->pluck('name')->implode(', '), 0, 100, '…'),
-                'team_email' => $members->first()->email,
+                'team' => mb_strimwidth($members->pluck('name')->merge($extraNames)->implode(', '), 0, 100, '…'),
+                'team_email' => $members->first()?->email ?? $ticket->team_email,
+                'extra_members' => $extraNames->all() ?: null,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
                 'assigned_by' => $by?->id,
@@ -147,7 +155,7 @@ class TicketWorkflow
 
             if ($firstTime || $added->isNotEmpty() || $removed !== [] || $scheduleChanged) {
                 $this->log($ticket, $firstTime ? 'assigned' : 'team_changed', $by, [
-                    'team' => $members->pluck('name')->all(),
+                    'team' => $members->pluck('name')->merge($extraNames)->all(),
                     'added' => $added->pluck('name')->all(),
                     'removed' => $removed,
                 ]);

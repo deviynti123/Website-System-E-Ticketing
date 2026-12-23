@@ -83,6 +83,15 @@
                                     <svg data-member-tick class="h-4 w-4 shrink-0 text-blue-600" style="visibility:hidden;" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
                                 </label>
                             @endforeach
+
+                            {{-- Seperti "Lainnya" di Google Form: nama bebas, pisahkan dengan koma --}}
+                            <div style="border-top:1px solid #e2e8f0; margin-top:.25rem; padding:.5rem .75rem;">
+                                <label for="extraNames" class="text-xs text-slate-500">Lainnya (tulis nama, pisahkan dengan koma)</label>
+                                <input type="text" id="extraNames" name="extra_names" maxlength="150" autocomplete="off"
+                                       value="{{ old('extra_names', implode(', ', $ticket->extra_members ?? [])) }}"
+                                       placeholder="Contoh: Rina Wulandari, Doni Saputra"
+                                       class="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            </div>
                         </div>
                     </div>
                 @endif
@@ -112,9 +121,11 @@
             const menu = document.getElementById('memberMenu');
             const label = document.getElementById('memberLabel');
             const boxes = [...menu.querySelectorAll('input[type=checkbox]')];
+            const extra = document.getElementById('extraNames');
 
             const refresh = () => {
-                const names = boxes.filter((b) => b.checked).map((b) => b.dataset.memberName);
+                const names = boxes.filter((b) => b.checked).map((b) => b.dataset.memberName)
+                    .concat(extra.value.split(',').map((n) => n.trim()).filter(Boolean));
                 label.textContent = names.length ? names.join(', ') : 'Pilih anggota pelaksana';
                 label.style.color = names.length ? '' : '#94a3b8';
 
@@ -134,6 +145,7 @@
 
             toggle.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
             boxes.forEach((b) => b.addEventListener('change', refresh));
+            extra.addEventListener('input', refresh);
             document.addEventListener('click', (e) => { if (!picker.contains(e.target)) setOpen(false); });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 

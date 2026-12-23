@@ -150,6 +150,35 @@ class TeamAssignmentTest extends TestCase
     }
 
     #[Test]
+    public function nama_lainnya_bisa_ditulis_bebas_sebagai_anggota_tim(): void
+    {
+        $ketua = $this->user(User::ROLE_KETUA);
+        $pelaksana = $this->user(User::ROLE_PELAKSANA);
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($ketua)
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([$pelaksana->id]) + ['extra_names' => 'Rina Wulandari, Doni Saputra'])
+            ->assertSessionHasNoErrors();
+
+        $ticket->refresh();
+        $this->assertSame(['Rina Wulandari', 'Doni Saputra'], $ticket->extra_members);
+        $this->assertStringContainsString('Rina Wulandari', $ticket->team);
+        $this->assertSame(1, $ticket->members()->count());
+    }
+
+    #[Test]
+    public function tim_boleh_hanya_berisi_nama_lainnya(): void
+    {
+        $ticket = $this->ticketWithoutTeam();
+
+        $this->actingAs($this->user(User::ROLE_KETUA))
+            ->put(route('team-assignment.update', $ticket->code), $this->payload([]) + ['extra_names' => 'Rina Wulandari'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(Ticket::STAGE_ASSIGNED, $ticket->fresh()->stage);
+    }
+
+    #[Test]
     public function anggota_harus_akun_pelaksana(): void
     {
         $ketua = $this->user(User::ROLE_KETUA);

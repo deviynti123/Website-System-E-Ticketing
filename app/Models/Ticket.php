@@ -44,7 +44,7 @@ class Ticket extends Model
         'code', 'service_type', 'incident_type', 'institution_id',
         'institution_name', 'institution_number', 'target',
         'pic_name', 'pic_email', 'pic_phone',
-        'team', 'team_email', 'start_date', 'end_date',
+        'team', 'team_email', 'extra_members', 'start_date', 'end_date',
         'requested_by', 'assigned_by', 'assigned_at',
         'stage', 'closed_at',
     ];
@@ -52,6 +52,7 @@ class Ticket extends Model
     protected function casts(): array
     {
         return [
+            'extra_members' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
             'assigned_at' => 'datetime',

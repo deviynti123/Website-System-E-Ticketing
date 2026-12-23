@@ -42,26 +42,33 @@ class TeamAssignmentController extends Controller
         Gate::authorize('assignTeam', $model);
 
         $data = $request->validate([
-            'members' => ['required', 'array', 'min:1'],
+            'members' => ['nullable', 'array'],
+            'extra_names' => ['nullable', 'string', 'max:150'],
             'members.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where('role', User::ROLE_PELAKSANA)],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ], [
             'required' => ':attribute wajib diisi.',
-            'members.min' => 'Pilih minimal satu anggota tim.',
             'members.*.exists' => 'Anggota tim harus akun pelaksana yang terdaftar.',
             'members.*.distinct' => 'Anggota tim tidak boleh dipilih dua kali.',
             'date' => 'Format :attribute tidak valid.',
             'end_date.after_or_equal' => 'Estimasi selesai tidak boleh sebelum tanggal mulai.',
         ], [
             'members' => 'Anggota tim',
+            'extra_names' => 'Nama lainnya',
             'start_date' => 'Tanggal mulai',
             'end_date' => 'Estimasi selesai',
         ]);
 
+        $extraNames = collect(explode(',', (string) ($data['extra_names'] ?? '')))
+            ->map(fn (string $name) => trim($name))
+            ->filter()
+            ->all();
+
         try {
             $result = $workflow->assignTeam($model, [
-                'member_ids' => $data['members'],
+                'member_ids' => $data['members'] ?? [],
+                'extra_names' => $extraNames,
                 'start_date' => $data['start_date'],
                 'end_date' => $data['end_date'],
             ], $request->user());
