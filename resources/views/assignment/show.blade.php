@@ -84,13 +84,17 @@
                                 </label>
                             @endforeach
 
-                            {{-- Seperti "Lainnya" di Google Form: nama bebas, pisahkan dengan koma --}}
-                            <div style="border-top:1px solid #e2e8f0; margin-top:.25rem; padding:.5rem .75rem;">
-                                <label for="extraNames" class="text-xs text-slate-500">Lainnya (tulis nama, pisahkan dengan koma)</label>
-                                <input type="text" id="extraNames" name="extra_names" maxlength="150" autocomplete="off"
-                                       value="{{ old('extra_names', implode(', ', $ticket->extra_members ?? [])) }}"
-                                       placeholder="Contoh: Rina Wulandari, Doni Saputra"
-                                       class="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                            {{-- Seperti "Lainnya" di Google Form: klik baris ini, kolom nama muncul (pisahkan dengan koma) --}}
+                            @php($extraValue = old('extra_names', implode(', ', $ticket->extra_members ?? [])))
+                            <div id="extraRow" role="button" tabindex="0" aria-expanded="{{ $extraValue !== '' ? 'true' : 'false' }}"
+                                 class="flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-slate-800 hover:bg-slate-50">
+                                <span>Lainnya</span>
+                                <svg id="extraTick" class="h-4 w-4 shrink-0 text-blue-600" style="visibility:hidden;" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+                            </div>
+                            <div id="extraBox" style="padding:0 .75rem .5rem; {{ $extraValue !== '' ? '' : 'display:none;' }}">
+                                <input type="text" id="extraNames" name="extra_names" maxlength="150" autocomplete="off" aria-label="Nama lainnya"
+                                       value="{{ $extraValue }}"
+                                       class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             </div>
                         </div>
                     </div>
@@ -122,12 +126,22 @@
             const label = document.getElementById('memberLabel');
             const boxes = [...menu.querySelectorAll('input[type=checkbox]')];
             const extra = document.getElementById('extraNames');
+            const extraRow = document.getElementById('extraRow');
+            const extraBox = document.getElementById('extraBox');
+            const extraTick = document.getElementById('extraTick');
 
             const refresh = () => {
                 const names = boxes.filter((b) => b.checked).map((b) => b.dataset.memberName)
                     .concat(extra.value.split(',').map((n) => n.trim()).filter(Boolean));
                 label.textContent = names.length ? names.join(', ') : 'Pilih anggota pelaksana';
                 label.style.color = names.length ? '' : '#94a3b8';
+
+                const extraOpen = extraBox.style.display !== 'none';
+                extraRow.classList.toggle('bg-blue-50', extraOpen);
+                extraRow.classList.toggle('text-blue-700', extraOpen);
+                extraRow.classList.toggle('font-medium', extraOpen);
+                extraRow.setAttribute('aria-expanded', extraOpen ? 'true' : 'false');
+                extraTick.style.visibility = extraOpen ? 'visible' : 'hidden';
 
                 // Baris yang dipilih disorot dan diberi tanda centang kecil di kanan
                 boxes.forEach((b) => {
@@ -146,6 +160,14 @@
             toggle.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
             boxes.forEach((b) => b.addEventListener('change', refresh));
             extra.addEventListener('input', refresh);
+            const toggleExtra = () => {
+                const open = extraBox.style.display === 'none';
+                extraBox.style.display = open ? '' : 'none';
+                if (open) { extra.focus(); } else { extra.value = ''; }
+                refresh();
+            };
+            extraRow.addEventListener('click', toggleExtra);
+            extraRow.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExtra(); } });
             document.addEventListener('click', (e) => { if (!picker.contains(e.target)) setOpen(false); });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 
