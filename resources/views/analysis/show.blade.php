@@ -31,8 +31,24 @@
         </div>
 
         @if (! $id)
-            <div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-                Pilih tiket terlebih dahulu dari daftar tiket di Dashboard.
+            <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                @forelse ($queue as $item)
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 last:border-b-0">
+                        <div class="min-w-0">
+                            <a href="{{ route('analysis.show', $item->code) }}" class="font-mono text-sm font-semibold text-blue-600 hover:underline">{{ $item->code }}</a>
+                            <p class="mt-0.5 truncate text-sm text-slate-800">{{ $item->institution_name }}</p>
+                            <p class="text-xs text-slate-500">
+                                {{ $item->service_type === \App\Models\Ticket::SERVICE_INCIDENT ? 'Tanggap Insiden' : 'Uji Penetrasi' }}
+                                @if ($item->team) · {{ $item->team }} @endif
+                            </p>
+                        </div>
+                        <a href="{{ route('analysis.show', $item->code) }}" class="btn-cta" style="padding:.6rem 1.3rem;">
+                            {{ $item->stage === \App\Models\Ticket::STAGE_ANALYSIS ? 'Lanjutkan analisis' : 'Mulai analisis' }}
+                        </a>
+                    </div>
+                @empty
+                    <p class="px-6 py-10 text-center text-sm text-slate-500">Belum ada tiket yang ditugaskan untuk dianalisis.</p>
+                @endforelse
             </div>
         @else
 

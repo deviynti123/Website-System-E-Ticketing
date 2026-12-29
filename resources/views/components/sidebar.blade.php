@@ -56,6 +56,7 @@
         ]] : null,
         $me?->hasRole(\App\Models\User::ROLE_PELAKSANA) ? ['title' => 'Pelaksana', 'items' => [
             $listItem,
+            $item('Analisis Kerentanan', 'analysis', 'analysis.show', [], 'analysis.*'),
             $item('Perbaikan & Verifikasi', 'fix', $remediationRoute, array_filter(['ticket' => $remediationCode]), 'remediation.*'),
         ]] : null,
     ]));

@@ -99,6 +99,21 @@ class TicketAccessTest extends TestCase
     }
 
     #[Test]
+    public function halaman_analisis_menampilkan_tiket_yang_sudah_ditugaskan_ke_pelaksana(): void
+    {
+        $ticket = $this->ticketAtStage(Ticket::STAGE_ASSIGNED);
+        $member = $this->pelaksanaOn($ticket);
+        $other = $this->ticketAtStage(Ticket::STAGE_ASSIGNED);
+
+        $this->actingAs($member)
+            ->get(route('analysis.show'))
+            ->assertOk()
+            ->assertSee($ticket->code)
+            ->assertSee(route('analysis.show', $ticket->code), false)
+            ->assertDontSee(route('analysis.show', $other->code), false);
+    }
+
+    #[Test]
     public function tiket_otomatis_ditutup_saat_semua_temuan_close(): void
     {
         $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);
