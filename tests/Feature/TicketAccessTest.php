@@ -160,6 +160,18 @@ class TicketAccessTest extends TestCase
     }
 
     #[Test]
+    public function lencana_status_di_halaman_verifikasi_mengikuti_tahap_tiket(): void
+    {
+        $ticket = $this->ticketAtStage(Ticket::STAGE_CLOSED);
+        $member = $this->pelaksanaOn($ticket);
+
+        $this->actingAs($member)
+            ->get(route('remediation.result', $ticket->code))
+            ->assertOk()
+            ->assertSeeText('Closed');
+    }
+
+    #[Test]
     public function tiket_tetap_terbuka_selama_masih_ada_temuan_open(): void
     {
         $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);
