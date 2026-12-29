@@ -147,6 +147,19 @@ class TicketAccessTest extends TestCase
     }
 
     #[Test]
+    public function halaman_verifikasi_hanya_menampilkan_kategori_yang_punya_temuan(): void
+    {
+        $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);
+        $member = $this->pelaksanaOn($ticket);
+
+        $this->actingAs($member)
+            ->get(route('remediation.result', $ticket->code))
+            ->assertOk()
+            ->assertSee($this->firstCategoryCode())
+            ->assertDontSee('Tidak ada temuan');
+    }
+
+    #[Test]
     public function tiket_tetap_terbuka_selama_masih_ada_temuan_open(): void
     {
         $ticket = $this->ticketAtStage(Ticket::STAGE_VERIFICATION, withFinding: true);

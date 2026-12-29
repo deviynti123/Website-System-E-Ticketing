@@ -109,7 +109,8 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                            @foreach ($rows as $r)
+                            {{-- Hanya kategori yang punya temuan; kategori tanpa temuan tidak ditampilkan --}}
+                            @foreach ($rows->where('has_finding', true) as $r)
                                 @php
                                     $on       = $r['has_finding'];
                                     $hasItems = $on && count($r['items']) > 0;
@@ -160,7 +161,7 @@
                     </table>
 
                     <div class="flex items-center justify-between bg-slate-50 px-5 py-3 text-[11px] text-slate-400">
-                        <span>Kategori tanpa temuan otomatis berstatus close.</span>
+                        <span>Hanya kategori yang punya temuan yang ditampilkan.</span>
                         <span class="font-mono">ISO/IEC 27001 &amp; BSSN Compliance</span>
                     </div>
                 </div>
