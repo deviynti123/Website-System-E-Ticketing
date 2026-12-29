@@ -139,11 +139,18 @@
                     <div data-dropdown-panel class="hidden absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
                         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                             <p class="text-sm font-semibold text-slate-900">Notifikasi</p>
-                            @if ($unread->count() > 0)
-                                <form method="POST" action="{{ route('notifications.read-all') }}">@csrf
-                                    <button class="text-xs font-medium text-blue-600 hover:underline">Tandai semua dibaca</button>
-                                </form>
-                            @endif
+                            <div class="flex items-center" style="gap:.75rem;">
+                                @if ($unread->count() > 0)
+                                    <form method="POST" action="{{ route('notifications.read-all') }}">@csrf
+                                        <button class="text-xs font-medium text-blue-600 hover:underline">Tandai semua dibaca</button>
+                                    </form>
+                                @endif
+                                @if ($recent->isNotEmpty())
+                                    <form method="POST" action="{{ route('notifications.clear') }}">@csrf @method('DELETE')
+                                        <button class="text-xs font-medium text-red-600 hover:underline">Hapus semua</button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                         <div class="max-h-80 overflow-y-auto">
                             {{-- Belum dibaca: tebal + disorot. Sudah dibaca: tetap tampil, tanpa sorotan. --}}

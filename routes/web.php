@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
 
     // Notifikasi
     Route::get('/notifikasi/{notification}/buka', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::delete('/notifikasi', [NotificationController::class, 'clear'])->name('notifications.clear');
     Route::post('/notifikasi/tandai-dibaca', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
     // Pengaturan sistem

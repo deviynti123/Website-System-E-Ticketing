@@ -22,4 +22,12 @@ class NotificationController extends Controller
 
         return back();
     }
+
+    /** Hapus semua notifikasi milik pengguna yang sedang login. */
+    public function clear(Request $request): RedirectResponse
+    {
+        $request->user()->notifications()->delete();
+
+        return back();
+    }
 }

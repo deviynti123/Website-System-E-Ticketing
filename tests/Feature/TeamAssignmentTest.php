@@ -241,6 +241,21 @@ class TeamAssignmentTest extends TestCase
     }
 
     #[Test]
+    public function hapus_semua_menghapus_notifikasi_milik_sendiri_saja(): void
+    {
+        $ticket = $this->ticketWithoutTeam();
+        $ketua = $this->user(User::ROLE_KETUA);
+        $admin = $this->user(User::ROLE_ADMIN);
+        $ketua->notify(new TicketNeedsTeamAssignment($ticket));
+        $admin->notify(new TicketNeedsTeamAssignment($ticket));
+
+        $this->actingAs($ketua)->delete(route('notifications.clear'))->assertRedirect();
+
+        $this->assertSame(0, $ketua->notifications()->count());
+        $this->assertSame(1, $admin->notifications()->count());
+    }
+
+    #[Test]
     public function pengguna_tidak_bisa_membuka_notifikasi_orang_lain(): void
     {
         $ketua = $this->user(User::ROLE_KETUA);
