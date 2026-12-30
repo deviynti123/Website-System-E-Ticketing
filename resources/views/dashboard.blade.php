@@ -180,9 +180,29 @@
                         </span>
                         <span class="shrink-0 font-semibold text-slate-800">{{ $count }} Temuan</span>
                     </div>
+                    @php
+                        $st = ($owaspStatus ?? [])[strstr($name, ':', true) ?: $name] ?? null;
+                        $stTotal = $st ? array_sum($st) : 0;
+                    @endphp
                     <div class="mt-1.5 h-1.5 rounded-full bg-slate-100">
-                        <div class="h-1.5 rounded-full {{ $color }} bar-fill" style="--w: {{ round($count / $maxOwasp * 100) }}%"></div>
+                        @if ($stTotal > 0)
+                            {{-- Satu bar dibagi menurut status temuan: open, partially open, close --}}
+                            <div class="h-1.5 bar-fill" style="--w: {{ round($count / $maxOwasp * 100) }}%; display:flex; overflow:hidden; border-radius:9999px;">
+                                <span style="width:{{ $st['open'] / $stTotal * 100 }}%; background:#f97316;"></span>
+                                <span style="width:{{ $st['partial'] / $stTotal * 100 }}%; background:#fbbf24;"></span>
+                                <span style="width:{{ $st['close'] / $stTotal * 100 }}%; background:#10b981;"></span>
+                            </div>
+                        @else
+                            <div class="h-1.5 rounded-full {{ $color }} bar-fill" style="--w: {{ round($count / $maxOwasp * 100) }}%"></div>
+                        @endif
                     </div>
+                    @if ($stTotal > 0)
+                        <p class="mt-1.5 text-[11px] text-slate-500" style="display:flex; gap:.9rem; flex-wrap:wrap;">
+                            <span><span style="color:#f97316;">●</span> Open {{ $st['open'] }}</span>
+                            <span><span style="color:#fbbf24;">●</span> Partially open {{ $st['partial'] }}</span>
+                            <span><span style="color:#10b981;">●</span> Close {{ $st['close'] }}</span>
+                        </p>
+                    @endif
                 </li>
             @endforeach
         </ul>

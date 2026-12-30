@@ -14,6 +14,13 @@ interface TicketRepository
     /** Daftar [label, jumlah] untuk grafik distribusi OWASP, urut dari terbanyak. */
     public function owaspDistribution(): array;
 
+    /**
+     * Jumlah temuan per kategori OWASP menurut status verifikasinya.
+     *
+     * @return array<string,array{open:int,partial:int,close:int}> dikunci kode kategori, mis. 'A01'
+     */
+    public function owaspStatus(): array;
+
     /** Persentase tiket selesai (closed) dari seluruh tiket, 0-100. */
     public function sla(): int;
 

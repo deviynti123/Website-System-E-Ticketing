@@ -67,6 +67,36 @@ class EloquentTicketRepository implements TicketRepository
             ->all();
     }
 
+    public function owaspStatus(): array
+    {
+        $buckets = [];
+
+        TicketFinding::query()
+            ->with('items')
+            ->where('assessment', 'finding')
+            ->whereHas('ticket', fn ($q) => $q->where('service_type', Ticket::SERVICE_PENTEST))
+            ->get()
+            ->each(function (TicketFinding $finding) use (&$buckets): void {
+                $buckets[$finding->owasp_code] ??= ['open' => 0, 'partial' => 0, 'close' => 0];
+
+                // Status dihitung per temuan (subkategori); tanpa subkategori memakai status kategori
+                $entries = $finding->items->isNotEmpty()
+                    ? $finding->items->map(fn ($item) => [$item->status, max(1, (int) $item->count)])
+                    : collect([[$finding->status, (int) $finding->count]]);
+
+                foreach ($entries as [$status, $count]) {
+                    $key = match ($status) {
+                        'close' => 'close',
+                        'partially_open' => 'partial',
+                        default => 'open',
+                    };
+                    $buckets[$finding->owasp_code][$key] += $count;
+                }
+            });
+
+        return $buckets;
+    }
+
     public function sla(): int
     {
         $stats = $this->stats();

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Institution;
 use App\Models\Ticket;
+use App\Models\TicketFinding;
+use App\Models\TicketFindingItem;
 use App\Models\User;
 use App\Services\TicketWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +96,27 @@ class DashboardInstitutionStatusTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Dinas A', 'Dinas B'], array_keys($rows));
         $this->assertSame(2, $rows['Dinas A']['total']);
+    }
+
+    #[Test]
+    public function distribusi_owasp_dipecah_menurut_status_temuan(): void
+    {
+        $ticket = $this->ticket('Dinas A', Ticket::STAGE_VERIFICATION);
+        $finding = TicketFinding::create([
+            'ticket_id' => $ticket->id,
+            'owasp_code' => 'A01',
+            'assessment' => TicketFinding::ASSESS_FINDING,
+            'count' => 3,
+            'status' => TicketFinding::STATUS_OPEN,
+        ]);
+        foreach ([[TicketFindingItem::STATUS_OPEN, 'IDOR'], [TicketFindingItem::STATUS_CLOSE, 'CSRF'], [TicketFindingItem::STATUS_CLOSE, 'Path traversal']] as [$status, $label]) {
+            $finding->items()->create(['code' => strtolower(str_replace(' ', '-', $label)), 'label' => $label, 'count' => 1, 'status' => $status]);
+        }
+
+        $response = $this->actingAs(User::factory()->ketua()->create())->get(route('dashboard'))->assertOk();
+
+        $this->assertSame(['open' => 1, 'partial' => 0, 'close' => 2], $response->viewData('owaspStatus')['A01']);
+        $response->assertSee('Open 1')->assertSee('Close 2');
     }
 
     #[Test]
