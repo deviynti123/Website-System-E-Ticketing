@@ -79,22 +79,89 @@ class EloquentTicketRepository implements TicketRepository
             ->each(function (TicketFinding $finding) use (&$buckets): void {
                 $buckets[$finding->owasp_code] ??= ['open' => 0, 'partial' => 0, 'close' => 0];
 
-                // Status dihitung per temuan (subkategori); tanpa subkategori memakai status kategori
-                $entries = $finding->items->isNotEmpty()
-                    ? $finding->items->map(fn ($item) => [$item->status, max(1, (int) $item->count)])
-                    : collect([[$finding->status, (int) $finding->count]]);
-
-                foreach ($entries as [$status, $count]) {
-                    $key = match ($status) {
-                        'close' => 'close',
-                        'partially_open' => 'partial',
-                        default => 'open',
-                    };
+                foreach ($this->tally($finding) as $key => $count) {
                     $buckets[$finding->owasp_code][$key] += $count;
                 }
             });
 
         return $buckets;
+    }
+
+    public function institutionBreakdown(string $service): array
+    {
+        $names = array_merge((array) config('owasp'), (array) config('incident'));
+        $rows = [];
+
+        Ticket::query()
+            ->where('service_type', $service)
+            ->with(['findings' => fn ($q) => $q->where('assessment', 'finding'), 'findings.items'])
+            ->get()
+            ->each(function (Ticket $ticket) use (&$rows, $names): void {
+                $key = $ticket->institution_id ?? mb_strtolower(trim($ticket->institution_name));
+                $rows[$key] ??= [
+                    'name' => $ticket->institution_name,
+                    'tickets' => 0,
+                    'vulns' => [],
+                    'incidents' => [],
+                    'open' => 0,
+                    'partial' => 0,
+                    'close' => 0,
+                ];
+
+                $rows[$key]['tickets']++;
+
+                if ($ticket->incident_type) {
+                    $type = ucfirst($ticket->incident_type);
+                    $rows[$key]['incidents'][$type] = ($rows[$key]['incidents'][$type] ?? 0) + 1;
+                }
+
+                foreach ($ticket->findings as $finding) {
+                    $code = $finding->owasp_code;
+                    $rows[$key]['vulns'][$code] ??= ['name' => $names[$code] ?? $code, 'count' => 0];
+                    $rows[$key]['vulns'][$code]['count'] += (int) $finding->count;
+
+                    foreach ($this->tally($finding) as $status => $count) {
+                        $rows[$key][$status] += $count;
+                    }
+                }
+            });
+
+        ksort($rows);
+
+        return collect($rows)
+            ->map(function (array $row): array {
+                ksort($row['vulns']);
+
+                return $row;
+            })
+            ->sortByDesc('tickets')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Jumlah temuan satu kategori menurut status: dihitung per temuan (subkategori),
+     * atau memakai status kategori kalau tidak ada subkategori.
+     *
+     * @return array{open:int,partial:int,close:int}
+     */
+    private function tally(TicketFinding $finding): array
+    {
+        $tally = ['open' => 0, 'partial' => 0, 'close' => 0];
+
+        $entries = $finding->items->isNotEmpty()
+            ? $finding->items->map(fn ($item) => [$item->status, max(1, (int) $item->count)])
+            : collect([[$finding->status, (int) $finding->count]]);
+
+        foreach ($entries as [$status, $count]) {
+            $tally[match ($status) {
+                'close' => 'close',
+                'partially_open' => 'partial',
+                default => 'open',
+            }] += $count;
+        }
+
+        return $tally;
     }
 
     public function sla(): int

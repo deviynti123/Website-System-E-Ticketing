@@ -216,6 +216,7 @@
         <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up">
             <h2 class="font-semibold text-slate-900">Layanan Uji Penetrasi</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
+            <a href="{{ route('dashboard.detail', 'uji-penetrasi') }}" class="mt-2 text-xs font-medium text-blue-600 hover:underline">Lihat detail &rarr;</a>
 
             <div style="display:flex; justify-content:center; padding:1.5rem 0 0.5rem; flex:1;">
                 <x-chart unit="tiket" :size="220" :slices="$pentestSlices" />
@@ -226,6 +227,7 @@
         <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up" data-aos-delay="100">
             <h2 class="font-semibold text-slate-900">Layanan Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Persentase instansi pengguna berdasarkan jumlah tiket.</p>
+            <a href="{{ route('dashboard.detail', 'tanggap-insiden') }}" class="mt-2 text-xs font-medium text-blue-600 hover:underline">Lihat detail &rarr;</a>
 
             <div style="display:flex; justify-content:center; padding:1.5rem 0 0.5rem; flex:1;">
                 <x-chart unit="tiket" :size="220" :slices="$incidentSlices" />
@@ -236,6 +238,7 @@
         <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up" data-aos-delay="200">
             <h2 class="font-semibold text-slate-900">Status Tanggap Insiden</h2>
             <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Perbandingan jenis insiden yang ditangani.</p>
+            <a href="{{ route('dashboard.detail', 'status-insiden') }}" class="mt-2 text-xs font-medium text-blue-600 hover:underline">Lihat detail &rarr;</a>
 
             <div style="display:flex; justify-content:center; padding:1.5rem 0 0.5rem; flex:1;">
                 <x-chart unit="insiden" :size="220" :slices="[

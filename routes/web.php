@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardDetailController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RemediationController;
 use App\Http\Controllers\SettingsController;
@@ -27,6 +28,7 @@ Route::middleware('auth')->group(function () {
     // Dashboard
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/dashboard/detail/{type}', [DashboardDetailController::class, 'show'])->name('dashboard.detail');
     Route::get('/dashboard/download-report', [DashboardController::class, 'downloadReport'])->name('dashboard.report');
 
     // Pengajuan tiket + NDA (multi-step form & review)

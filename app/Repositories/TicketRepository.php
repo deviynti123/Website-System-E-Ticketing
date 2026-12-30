@@ -21,6 +21,13 @@ interface TicketRepository
      */
     public function owaspStatus(): array;
 
+    /**
+     * Rincian per instansi untuk satu layanan (halaman detail chart dashboard).
+     *
+     * @return list<array{name:string,tickets:int,vulns:array<string,array{name:string,count:int}>,incidents:array<string,int>,open:int,partial:int,close:int}>
+     */
+    public function institutionBreakdown(string $service): array;
+
     /** Persentase tiket selesai (closed) dari seluruh tiket, 0-100. */
     public function sla(): int;
 
