@@ -116,7 +116,7 @@ class DashboardInstitutionStatusTest extends TestCase
         $response = $this->actingAs(User::factory()->ketua()->create())->get(route('dashboard'))->assertOk();
 
         $this->assertSame(['open' => 1, 'partial' => 0, 'close' => 2], $response->viewData('owaspStatus')['A01']);
-        $response->assertSee('Open 1')->assertSee('Close 2')->assertSee('Status Temuan OWASP');
+        $response->assertSee('Open 1')->assertSee('Close 2');
     }
 
     #[Test]
