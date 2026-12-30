@@ -1,10 +1,10 @@
 @props(['slices' => [], 'size' => 220, 'unit' => '', 'maxSlices' => 6])
 
 @php
-    // slices: [[label, nilai], ...]  (elemen ke-3 dst. diabaikan; warna ditentukan komponen ini)
-    // Warna mengikuti urutan tetap palet kategorikal (--dv-1 .. --dv-8), bukan dari pemanggil.
+    // slices: [[label, nilai, warna?], ...]  warna (elemen ke-3) opsional, mis. '#10b981'
+    // Tanpa warna: mengikuti urutan tetap palet kategorikal (--dv-1 .. --dv-8).
     // Lebih dari $maxSlices bagian dilipat menjadi "Lainnya" supaya tetap terbaca sekilas.
-    $items = collect($slices)->map(fn ($s) => ['label' => (string) $s[0], 'value' => max(0, (int) $s[1])]);
+    $items = collect($slices)->map(fn ($s) => ['label' => (string) $s[0], 'value' => max(0, (int) $s[1])] + (isset($s[2]) ? ['color' => (string) $s[2]] : []));
 
     if ($items->count() > $maxSlices) {
         $sorted = $items->sortByDesc('value')->values();
@@ -45,7 +45,7 @@
             'pct'    => (int) round($frac * 100),
             'dash'   => round($dash, 3),
             'offset' => round($offset, 3),
-            'color'  => ($i['other'] ?? false) ? 'var(--dv-other)' : 'var(--dv-' . (($color++ % 8) + 1) . ')',
+            'color'  => ($i['other'] ?? false) ? 'var(--dv-other)' : ($i['color'] ?? 'var(--dv-' . (($color++ % 8) + 1) . ')'),
         ];
     })->all();
 

@@ -36,6 +36,13 @@
 
     $incident = $incident ?? ['ransomware' => 0, 'defacement' => 0];
 
+    // Ringkasan status temuan seluruh kategori OWASP (warna sama dengan bar di atas)
+    $statusTotals = collect($owaspStatus ?? [])->reduce(fn ($carry, $row) => [
+        'open' => $carry['open'] + $row['open'],
+        'partial' => $carry['partial'] + $row['partial'],
+        'close' => $carry['close'] + $row['close'],
+    ], ['open' => 0, 'partial' => 0, 'close' => 0]);
+
     // Instansi (unik) per jenis layanan.
     $isPen = fn ($t) => str_contains(strtolower($t['service'] ?? ''), 'pen');
     $pentestList  = collect($tickets)->filter($isPen)->pluck('institution')->filter()->unique()->sort()->values();
@@ -209,7 +216,21 @@
     </section>
 
     {{-- Tiga donut chart sejajar: Uji Penetrasi | Tanggap Insiden | Status Insiden --}}
-    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1.5rem; align-items:stretch; margin-top:2rem;">
+    <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:1.5rem; align-items:stretch; margin-top:2rem;">
+
+        {{-- 0. Status temuan OWASP: open / partially open / close --}}
+        <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up">
+            <h2 class="font-semibold text-slate-900">Status Temuan OWASP</h2>
+            <p class="mt-1 text-xs text-slate-500" style="min-height:2rem;">Temuan yang masih open, partially open, dan sudah close.</p>
+
+            <div style="display:flex; justify-content:center; padding:1.5rem 0 0.5rem; flex:1;">
+                <x-chart unit="temuan" :size="220" :slices="[
+                    ['Open', $statusTotals['open'], '#f97316'],
+                    ['Partially open', $statusTotals['partial'], '#fbbf24'],
+                    ['Close', $statusTotals['close'], '#10b981'],
+                ]" />
+            </div>
+        </section>
 
         {{-- 1. Instansi pengguna Uji Penetrasi --}}
         <section class="rounded-xl border border-slate-200 bg-white" style="display:flex; flex-direction:column; min-width:0; padding:1.75rem;" data-aos="fade-up">
